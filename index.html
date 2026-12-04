@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;-webkit-text-size-adjust:100%}
 .wrap{max-width:760px;margin:0 auto;padding:12px 16px 120px}
-header{position:sticky;top:0;background:var(--bg);z-index:5;padding:10px 0 8px;border-bottom:1px solid var(--line)}
+header{padding:10px 0 8px;border-bottom:1px solid var(--line)}
 h1{font-size:19px;margin:0}
 .sub{color:var(--mut);font-size:13px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -888,7 +888,7 @@ const DDL_CHECK=`select m.name as 표, p.name as 칸, p.pk as pk순서 from sqli
 select m.name as 표, f."from" as fk칸, f."table" as 가리키는표, f."to" as 가리키는칸 from sqlite_master m, pragma_foreign_key_list(m.name) f where m.type='table' order by 1,2;`;
 async function runProblem(b,userSql){
   await engine();
-  const pre=(D[b.data]||'')+'\n'+(b.setup||'');
+  const pre=toLite((D[b.data]||'')+'\n'+(b.setup||''));
   const go=(sql)=>{ const db=newDb(); db.exec(pre); const before=b.type==='ddl'? new Set(db.exec("select name from sqlite_master where type='table'")[0]?.values.map(v=>v[0])||[]) : null;
     const r=execAll(db,sql); let out;
     if(b.type==='ddl'){ const lim=[...before]; let q=DDL_CHECK; if(lim.length){ const notin=lim.map(n=>`'${n}'`).join(','); q=q.replace(/where m.type='table'/g,`where m.type='table' and m.name not in (${notin})`);} const rr=db.exec(q); out=[rr[0]||{columns:['표','칸','pk순서'],values:[]}, rr[1]||{columns:['표','fk칸','가리키는표','가리키는칸'],values:[]}]; }
