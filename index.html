@@ -835,14 +835,551 @@ D.goods23 = `create table goods (pronum int primary key, proname varchar(10));
 create table ordering (ordernum int primary key, pronum int, orderprice int);
 insert into goods values (1,'연필'),(2,'지우개'),(3,'공책');
 insert into ordering values (1,1,500),(2,1,700),(3,2,1500),(4,3,2000),(5,3,800);`;
+
+// ================= 추가분 (12/5 새벽) =================
+D.madang = `create table book (bookid int primary key, bookname varchar(40), publisher varchar(40), price int);
+create table customer (custid int primary key, name varchar(40), address varchar(50), phone varchar(20));
+create table orders (orderid int primary key, custid int, bookid int, saleprice int, orderdate date, foreign key (custid) references customer(custid), foreign key (bookid) references book(bookid));
+insert into book values (1,'축구의 역사','굿스포츠',7000),(2,'축구아는 여자','나무수',13000),(3,'축구의 이해','대한미디어',22000),(4,'골프 바이블','대한미디어',35000),(5,'피겨 교본','굿스포츠',8000),(6,'역도 단계별기술','굿스포츠',6000),(7,'야구의 추억','이상미디어',20000),(8,'야구를 부탁해','이상미디어',13000),(9,'올림픽 이야기','삼성당',7500),(10,'Olympic Champions','Pearson',13000);
+insert into customer values (1,'박지성','영국 맨체스타','000-5000-0001'),(2,'김연아','대한민국 서울','000-6000-0001'),(3,'장미란','대한민국 강원도','000-7000-0001'),(4,'추신수','미국 클리블랜드','000-8000-0001'),(5,'박세리','대한민국 대전',null);
+insert into orders values (1,1,1,6000,'2014-07-01'),(2,1,3,21000,'2014-07-03'),(3,2,5,8000,'2014-07-03'),(4,3,6,6000,'2014-07-04'),(5,4,7,20000,'2014-07-05'),(6,1,2,12000,'2014-07-07'),(7,4,8,13000,'2014-07-07'),(8,3,10,12000,'2014-07-08'),(9,2,10,7000,'2014-07-09'),(10,3,8,13000,'2014-07-10');`;
+const T_MADANG = `<p><b>book</b>(bookid, bookname, publisher, price): (1, 축구의 역사, 굿스포츠, 7000) (2, 축구아는 여자, 나무수, 13000) (3, 축구의 이해, 대한미디어, 22000) (4, 골프 바이블, 대한미디어, 35000) (5, 피겨 교본, 굿스포츠, 8000) (6, 역도 단계별기술, 굿스포츠, 6000) (7, 야구의 추억, 이상미디어, 20000) (8, 야구를 부탁해, 이상미디어, 13000) (9, 올림픽 이야기, 삼성당, 7500) (10, Olympic Champions, Pearson, 13000)</p>
+<p><b>customer</b>(custid, name, address, phone): (1, 박지성, 영국 맨체스타, 000-5000-0001) (2, 김연아, 대한민국 서울, 000-6000-0001) (3, 장미란, 대한민국 강원도, 000-7000-0001) (4, 추신수, 미국 클리블랜드, 000-8000-0001) (5, 박세리, 대한민국 대전, NULL)</p>
+<p><b>orders</b>(orderid, custid, bookid, saleprice, orderdate): (1,1,1,6000,2014-07-01) (2,1,3,21000,2014-07-03) (3,2,5,8000,2014-07-03) (4,3,6,6000,2014-07-04) (5,4,7,20000,2014-07-05) (6,1,2,12000,2014-07-07) (7,4,8,13000,2014-07-07) (8,3,10,12000,2014-07-08) (9,2,10,7000,2014-07-09) (10,3,8,13000,2014-07-10)</p>`;
+
+// ---------- 9주차 내장함수 (madang) ----------
+P({id:'w9-1', unit:'내장함수·마스킹·날짜', src:'수업 9주차', title:'round · truncate 결과', type:'self',
+ q:'다음 결과를 각각 쓰시오.<br>① round(123.5678, 2) ② round(456789, -2) ③ truncate(456789, -2) ④ truncate(123.5678, 2)',
+ ans:`① 123.57  ② 456800  ③ 456700  ④ 123.56`,
+ point:'round는 반올림, truncate는 버림. 자리수가 음수면 정수 쪽(-2 = 백의 자리 아래). H3·H12에 truncate(price, -3)처럼 쓰인다.'});
+P({id:'w9-2', unit:'내장함수·마스킹·날짜', src:'수업 9주차 (PPT 질의 4-3)', title:'고객별 평균 주문 금액 백 원 단위 반올림', type:'self', table:T_MADANG,
+ q:'고객별 평균 주문 금액을 백 원 단위로 반올림해서 고객번호와 함께 보이시오.',
+ ans:`select custid, round(avg(saleprice), -2) as 평균
+from   orders
+group by custid;`,
+ point:'"고객별" = group by custid. 백 원 단위 반올림 = round(…, -2). 결과: 1 → 13000, 2 → 7500, 3 → 10300, 4 → 16500.'});
+P({id:'w9-3', unit:'내장함수·마스킹·날짜', src:'수업 9주차', title:'전화번호 세 조각 꺼내기', type:'self',
+ q:"전화번호 '000-5000-0001' 에서 '000', '5000', '0001' 을 각각 꺼내는 함수 식을 쓰시오.",
+ ans:`left(phone, 3)      → 000
+substr(phone, 5, 4) → 5000
+right(phone, 4)     → 0001`,
+ point:'가운데는 substr(값, 시작, 개수). 시작 위치는 1부터 센다(- 도 한 글자). 이게 전화 가운데 4자리 마스킹의 재료다.'});
+P({id:'w9-5', unit:'내장함수·마스킹·날짜', src:'수업 9주차', title:'박지성(000-5000-0001) 모양 + NULL', type:'sql', data:'madang', table:T_MADANG,
+ q:'고객의 이름과 전화번호를 박지성(000-5000-0001) 형태로 한 칸에 출력하시오. 박세리는 어떻게 나오는가?',
+ ans:`select concat(name, '(', phone, ')') as 고객
+from customer;`,
+ point:'박세리는 전화가 NULL이라 결과 전체가 NULL. concat은 하나라도 NULL이면 NULL이다. 칸 이름은 phone(number ✗).'});
+P({id:'w9-6', unit:'내장함수·마스킹·날짜', src:'수업 9주차', title:"'야구' → '농구'로 바꿔 보이기", type:'sql', data:'madang', table:T_MADANG,
+ q:"도서명의 '야구'를 '농구'로 바꾸어 도서명과 가격을 보이시오. (모든 도서)",
+ ans:`select replace(bookname, '야구', '농구') as 도서명, price as 가격
+from book;`,
+ point:'replace(값, 찾을 것, 바꿀 것). 문자열은 곧은 작은따옴표. 원본은 바뀌지 않는다(select에서만).'});
+P({id:'w9-7', unit:'내장함수·마스킹·날짜', src:'수업 9주차 (시험에 꼭 낸다)', title:'이름 가운데 * + 전화 뒤 4자리 * (concat)', type:'sql', data:'madang', table:T_MADANG,
+ q:'고객의 이름과 전화번호를 출력하되 이름 가운데 글자와 전화번호 뒤 4자리를 *로 바꾸시오. (예: 박*성 │ 000-5000-****) concat으로 쓰시오.',
+ ans:`select concat(left(name, 1), '*', right(name, 1)) as 이름,
+       concat(left(phone, 9), '****') as 전화번호
+from customer;`,
+ point:'000-5000- 까지가 9글자. 박세리는 전화가 NULL이라 전화번호 칸이 NULL.'});
+P({id:'w9-8', unit:'내장함수·마스킹·날짜', src:'수업 9주차 (교수 "replace 말고 pad, pad 말고 replace")', title:'전화 뒤 4자리: replace 버전 vs pad 버전', type:'self', table:T_MADANG,
+ q:"전화번호 뒤 4자리를 *로 바꾸는 식을 ① pad 없이 replace로 ② replace 없이 pad로 각각 쓰시오. 전화번호가 '000-0001-0001' 이면 두 방법 결과가 어떻게 다른가?",
+ ans:`① replace(phone, right(phone, 4), '****')
+② rpad(left(phone, 9), 13, '*')
+
+'000-0001-0001' 이면
+① 000-****-****  (0001이 두 번 있어서 둘 다 바뀜)
+② 000-0001-****  (자리로 자르니 정확)`,
+ point:'replace는 "같은 글자 전부"를 바꾼다. 조건이 없으면 pad·concat이 언제나 안전한 정답.'});
+P({id:'w9-9', unit:'내장함수·마스킹·날짜', src:'수업 9주차', title:'가리기 + 책을 산 고객만 (조인 + distinct)', type:'sql', data:'madang', table:T_MADANG,
+ q:'책을 구매한 고객만 이름 가운데 글자를 *, 전화번호 뒤 4자리를 *로 출력하시오. 같은 고객은 한 번만 나오게 하시오.',
+ ans:`select distinct concat(left(name, 1), '*', right(name, 1)) as 이름,
+       rpad(left(phone, 9), 13, '*') as 전화번호
+from customer c, orders o
+where c.custid = o.custid;`,
+ point:'orders와 조인하면 주문 수만큼 같은 고객이 반복 → distinct. 조인 조건 where 빠뜨리지 않기.'});
+P({id:'w9-10', unit:'내장함수·마스킹·날짜', src:'수업 9주차 · 2024 기출 1번 모양', title:'성만 가리기 (*지성) — lpad', type:'sql', data:'madang', table:T_MADANG,
+ q:'고객 이름의 성만 *로 가려(예: *지성) lpad 함수로 출력하시오.',
+ ans:`select lpad(right(name, 2), 3, '*') as 이름
+from customer;`,
+ point:'right(name, 2)로 "지성"을 자르고 왼쪽을 3글자까지 *로 채운다. concat 버전은 concat(\'*\', right(name, 2)). 성만 남기기(박**)는 rpad(left(name,1), 3, \'*\').'});
+P({id:'w9-11', unit:'내장함수·마스킹·날짜', src:'수업 9주차 · 2024 기출 5번', title:'현재 · 한 달 뒤 · 15일 뒤 반납일', type:'self',
+ q:'현재 날짜·시각, 한 달 뒤 날짜, 도서관에서 오늘 빌린 책의 반납일(15일 뒤)을 출력하시오.',
+ ans:`select sysdate() as 현재,
+       adddate(sysdate(), interval 1 month) as 한달뒤,
+       adddate(sysdate(), interval 15 day) as 반납일;`,
+ point:'adddate(날짜, interval 숫자 단위). 단위는 day · month · year. sysdate() 괄호 빠뜨리지 않기.'});
+P({id:'w9-12', unit:'내장함수·마스킹·날짜', src:'수업 9주차 (PPT 질의 4-7)', title:'주문일로부터 10일 뒤 확정일 (열 기준 adddate)', type:'self', table:T_MADANG,
+ q:'각 주문의 주문번호, 주문일, 주문일로부터 10일 뒤 확정일을 출력하시오.',
+ ans:`select orderid as 주문번호, orderdate as 주문일,
+       adddate(orderdate, interval 10 day) as 확정일
+from orders;`,
+ point:'기준이 "주문일"이면 sysdate()가 아니라 열 orderdate를 넣는다. 처음 풀 때 sysdate()를 넣고 쉼표도 빠뜨렸다. 1번 주문 2014-07-01 → 2014-07-11.'});
+P({id:'w9-13', unit:'내장함수·마스킹·날짜', src:'수업 9주차 ("ifnull도 잘 기억하쇼")', title:"전화 없으면 '연락처없음'", type:'sql', data:'madang', table:T_MADANG,
+ q:"고객의 이름과 전화번호를 출력하되 전화번호가 없으면 '연락처없음'으로 출력하시오.",
+ ans:`select name as 이름, ifnull(phone, '연락처없음') as 전화번호
+from customer;`,
+ point:'ifnull(값, 대신할 값): NULL이면 바꾼다. nullif는 반대(같으면 NULL로).'});
+P({id:'w9-14', unit:'내장함수·마스킹·날짜', src:'수업 9주차', title:"주문 안 한 고객 + '주문없음' (외부조인)", type:'sql', data:'madang', table:T_MADANG,
+ q:"한 번도 도서를 주문하지 않은 고객의 이름, 주소, 주문가격을 외부조인으로 검색하되 주문가격은 '주문없음'으로 출력하시오.",
+ ans:`select name as 이름, address as 주소, ifnull(saleprice, '주문없음') as 주문가격
+from customer c left outer join orders o on c.custid = o.custid
+where o.orderid is null;`,
+ point:'left outer join 뒤에 on 조건 필수(처음 풀 때 on을 빠뜨림). 주문 없는 고객 = 오른쪽이 NULL인 줄 → where o.orderid is null. 박세리 한 줄.'});
+P({id:'w9-15', unit:'내장함수·마스킹·날짜', src:'수업 9주차 · 2024 기출 3번 유형', title:'안 팔린 책에 1부터 번호 (@변수)', type:'self', table:T_MADANG,
+ q:'한 번도 팔리지 않은 도서의 이름과 출판사에 1부터 번호를 붙여 출력하시오. set을 빼먹으면 두 번째 실행부터 어떻게 되는가?',
+ ans:`set @num := 0;
+select (@num := @num + 1) as 번호, bookname as 도서명, publisher as 출판사
+from book
+where bookid not in (select bookid from orders);
+
+set이 없으면 두 번째 실행 때 @num이 지난 값에서 이어져 4, 5, 6…으로 시작한다.`,
+ point:'결과: 1 골프 바이블 대한미디어, 2 올림픽 이야기 삼성당. := 는 대입, = 는 비교. set 뒤 ;.'});
+P({id:'w9-16', unit:'내장함수·마스킹·날짜', src:'수업 9주차 (PPT 질의 4-11)', title:'앞의 두 명만 (@seq < 2)', type:'self', table:T_MADANG,
+ q:'고객 목록에서 앞의 두 명만 순번, 고객번호, 이름, 전화번호로 보이시오.',
+ ans:`set @seq := 0;
+select (@seq := @seq + 1) as 순번, custid as 고객번호, name as 이름, phone as 전화번호
+from customer
+where @seq < 2;`,
+ point:'교수 예시 그대로. 결과: 1 박지성, 2 김연아.'});
+
+// 심화 H
+P({id:'w9-h1', unit:'조인·부질의·순번', src:'수업 9주차 심화 (상향판)', title:'H1. 전체 평균보다 높은 고객 (having 안 부질의 + 함수)', type:'self', table:T_MADANG,
+ q:'고객별 평균 주문 금액이 전체 주문의 평균 금액보다 높은 고객에 대해, 고객 이름(가운데 글자를 *로)과 평균 주문 금액(백 원 단위 반올림)을 출력하시오. (열 제목: 고객, 평균)',
+ ans:`select concat(left(name, 1), '*', right(name, 1)) as 고객,
+       round(avg(saleprice), -2) as 평균
+from customer c, orders o
+where c.custid = o.custid
+group by c.custid, name
+having avg(saleprice) > (select avg(saleprice) from orders);`,
+ point:'전체 평균 11800. 집계 조건은 having, 그 안에 부질의. 결과: 박*성 13000, 추*수 16500.'});
+P({id:'w9-h2', unit:'조인·부질의·순번', src:'수업 9주차 심화 (상향판)', title:'H2. 모든 고객 총 구매액, 없으면 0', type:'sql', data:'madang', table:T_MADANG, ordered:true,
+ q:'모든 고객의 이름과 총 구매액을 총 구매액이 높은 순으로 출력하시오. 주문하지 않은 고객의 총 구매액은 0으로 출력하시오.',
+ ans:`select name, ifnull(sum(saleprice), 0) as 총구매액
+from customer c left join orders o on c.custid = o.custid
+group by c.custid, name
+order by 총구매액 desc;`,
+ point:'"모든 고객" = left join. 짝 없는 고객은 sum이 NULL → ifnull(…, 0). 조인 없이 orders만 보면 박세리가 빠진다.'});
+P({id:'w9-h3', unit:'조인·부질의·순번', src:'수업 9주차 심화 (상향판)', title:'H3. 출판사 평균보다 싼 도서 + 번호 + replace + truncate', type:'self', table:T_MADANG,
+ q:"출판사별로 출판사의 평균 도서 가격보다 싼 도서에 1부터 번호를 붙여 출력하시오. 도서명의 '야구'는 '농구'로 바꾸고, 가격은 천 원 미만을 버려서 출력하시오. (열 제목: 번호, 도서명, 가격)",
+ ans:`set @num := 0;
+select (@num := @num + 1) as 번호,
+       replace(bookname, '야구', '농구') as 도서명,
+       truncate(price, -3) as 가격
+from book b1
+where b1.price < (select avg(b2.price) from book b2 where b2.publisher = b1.publisher);`,
+ point:'"자기 출판사의 평균" = 상관 부질의(b2.publisher = b1.publisher). 결과: 1 축구의 이해 22000, 2 역도 단계별기술 6000, 3 농구를 부탁해 13000 (굿스포츠 평균 7000이라 7000짜리는 "싼" 게 아님).'});
+P({id:'w9-h4', unit:'조인·부질의·순번', src:'수업 9주차 심화 (상향판)', title:'H4. 3번 고객과 같은 책을 산 다른 고객 (in + rpad)', type:'sql', data:'madang', table:T_MADANG,
+ q:'고객번호가 3번인 고객과 같은 책을 주문한 다른 고객의 이름을 성만 남기고 나머지를 *로 출력하시오. 같은 고객은 한 번만 나오게 하시오.',
+ ans:`select distinct rpad(left(name, 1), 3, '*') as 고객
+from customer c, orders o
+where c.custid = o.custid
+  and c.custid <> 3
+  and o.bookid in (select bookid from orders where custid = 3);`,
+ point:'부질의는 in(책이 여러 권). 넘기는 값은 bookid(기본키). "다른" = custid <> 3. 결과: 김**, 추**.'});
+P({id:'w9-h5', unit:'조인·부질의·순번', src:'수업 9주차 심화 (상향판)', title:'H5. exists + 주문일 10일 뒤', type:'self', table:T_MADANG,
+ q:"exists를 사용하여 주소에 '대한민국'이 들어간 고객의 주문에 대해 주문번호, 주문일, 주문일로부터 10일 뒤의 확정일을 주문번호 순으로 출력하시오.",
+ ans:`select orderid as 주문번호, orderdate as 주문일,
+       adddate(orderdate, interval 10 day) as 확정일
+from orders o
+where exists (select * from customer c
+              where c.custid = o.custid and c.address like '%대한민국%')
+order by orderid;`,
+ point:'like는 앞에도 %(교수). exists 안에서 바깥 o와 연결(c.custid = o.custid). 결과 주문 3, 4, 8, 9, 10.'});
+P({id:'w9-h6', unit:'조인·부질의·순번', src:'수업 9주차 심화 (상향판)', title:'H6. 가장 비싸게 팔린 주문 (= 부질의 + 3테이블)', type:'sql', data:'madang', table:T_MADANG,
+ q:'가장 비싸게 팔린 주문의 고객 이름(가운데 글자 *), 도서명, 판매가격, 정가와 판매가격의 차이(할인액)를 출력하시오.',
+ ans:`select concat(left(name, 1), '*', right(name, 1)) as 고객,
+       bookname, saleprice, price - saleprice as 할인액
+from customer c, orders o, book b
+where c.custid = o.custid and o.bookid = b.bookid
+  and saleprice = (select max(saleprice) from orders);`,
+ point:'표 3개 → 조인 조건 2개. 최댓값 하나와 비교라 = 부질의 가능. 결과: 박*성, 축구의 이해, 21000, 1000.'});
+P({id:'w9-h7', unit:'내장함수·마스킹·날짜', src:'수업 9주차 심화 (상향판)', title:"H7. 뒤 4자리 * + 없으면 '연락처없음' (pad 버전)", type:'sql', data:'madang', table:T_MADANG,
+ q:"모든 고객의 이름과 전화번호를 출력하되, 전화번호 뒤 4자리를 *로 바꾸고 전화번호가 없으면 '연락처없음'으로 출력하시오. pad를 사용하시오.",
+ ans:`select name, ifnull(rpad(left(phone, 9), 13, '*'), '연락처없음') as 전화번호
+from customer;`,
+ point:'마스킹을 ifnull 안에 넣는다(NULL이면 rpad 결과도 NULL). replace 버전: ifnull(replace(phone, right(phone, 4), \'****\'), \'연락처없음\').'});
+P({id:'w9-h8', unit:'조인·부질의·순번', src:'수업 9주차 심화 (킬러)', title:'H8. 성씨별 인원·총 구매액 (count 함정)', type:'sql', data:'madang', table:T_MADANG,
+ q:"고객의 성씨별로 인원 수와 그 성씨 고객들의 총 구매액을 출력하시오. 주문하지 않은 고객도 인원에 포함하고, 인원 뒤에는 '명'을 붙이시오. 총 구매액이 없으면 0으로 출력하시오.",
+ ans:`select left(name, 1) as 성,
+       concat(count(distinct c.custid), '명') as 인원,
+       ifnull(sum(saleprice), 0) as 총구매액
+from customer c left join orders o on c.custid = o.custid
+group by left(name, 1);`,
+ point:'조인하면 주문 수만큼 줄이 늘어 count(*)는 사람 수가 아니다 → count(distinct c.custid). 박씨: 2명, 39000.'});
+P({id:'w9-h9', unit:'조인·부질의·순번', src:'수업 9주차 심화 (킬러)', title:'H9. 정가−판매가 차이가 가장 큰 주문', type:'sql', data:'madang', table:T_MADANG,
+ q:'도서의 정가와 판매가격의 차이가 가장 큰 주문의 고객 이름(가운데 *), 도서명, 차이를 출력하시오.',
+ ans:`select concat(left(name, 1), '*', right(name, 1)) as 고객,
+       bookname, price - saleprice as 차이
+from customer c, orders o, book b
+where c.custid = o.custid and o.bookid = b.bookid
+  and price - saleprice = (select max(b2.price - o2.saleprice)
+                           from orders o2, book b2
+                           where o2.bookid = b2.bookid);`,
+ point:'부질의 안에서도 조인 조건이 필요하다. 결과: 김*아, Olympic Champions, 6000 (13000 - 7000).'});
+P({id:'w9-h10', unit:'조인·부질의·순번', src:'수업 9주차 심화 (상향판)', title:'H10. not exists + 번호 + 출판사 앞 두 글자', type:'self', table:T_MADANG,
+ q:'not exists를 사용하여 한 번도 팔리지 않은 도서에 1부터 번호를 붙여 도서명과 출판사 앞 두 글자를 출력하시오.',
+ ans:`set @n := 0;
+select (@n := @n + 1) as 번호, bookname, left(publisher, 2) as 출판사
+from book b
+where not exists (select * from orders o where o.bookid = b.bookid);`,
+ point:'not exists 안에서 바깥 b와 연결. 결과: 1 골프 바이블 대한, 2 올림픽 이야기 삼성.'});
+P({id:'w9-h11', unit:'조인·부질의·순번', src:'수업 9주차 심화 (상향판)', title:'H11. 날짜 범위 (adddate + between + 3테이블)', type:'self', table:T_MADANG,
+ q:'2014년 7월 3일부터 그로부터 4일 뒤까지 주문된 주문의 주문번호, 고객 이름, 도서명을 주문번호 순으로 출력하시오. (날짜 함수 사용)',
+ ans:`select o.orderid, c.name, b.bookname
+from customer c, orders o, book b
+where c.custid = o.custid and o.bookid = b.bookid
+  and o.orderdate between '2014-07-03' and adddate('2014-07-03', interval 4 day)
+order by o.orderid;`,
+ point:'between A and B는 양 끝 포함. 결과: 2, 3, 4, 5, 6, 7번 주문.'});
+P({id:'w9-h12', unit:'조인·부질의·순번', src:'수업 9주차 심화 · 2024 기출 3번 (킬러)', title:'H12. 부서 평균보다 많이 받는 사원 + 번호 + 성 * + 만 원 미만 버림', type:'self', table:T_COMPANY,
+ q:'본인이 소속된 부서의 평균 급여보다 많이 받는 사원에 대해 1부터 번호를 붙이고, 사원 이름은 성을 *로, 부서명, 급여(만 원 미만 버림)를 출력하시오.',
+ ans:`set @seq := 0;
+select (@seq := @seq + 1) as 번호,
+       lpad(right(empname, 2), 3, '*') as 이름,
+       deptname,
+       truncate(salary, -4) as 급여
+from employee e1, department d
+where e1.dno = d.deptno
+  and e1.salary > (select avg(e2.salary) from employee e2 where e2.dno = e1.dno);`,
+ point:'2024 기말 3번에 함수 두 개를 얹은 것. 결과: 1 *수민 개발, 2 *영권 영업, 3 *성래 기획 (사원번호 순).'});
+P({id:'w9-h13', unit:'조인·부질의·순번', src:'수업 9주차 심화 (상향판)', title:"H13. 모든 부서의 사원 수·평균, 없으면 0과 '없음'", type:'self', table:T_COMPANY,
+ q:"모든 부서의 부서명, 사원 수, 평균 급여(만 원 단위 반올림)를 출력하시오. 사원이 없는 부서도 나오게 하고, 사원 수는 0, 평균 급여는 '없음'으로 출력하시오.",
+ ans:`select deptname,
+       count(e.empno) as 사원수,
+       ifnull(round(avg(salary), -4), '없음') as 평균급여
+from department d left join employee e on d.deptno = e.dno
+group by d.deptno, deptname;`,
+ point:'count(*)를 쓰면 총무가 1로 나온다(NULL 줄도 한 줄) → count(e.empno). 총무: 0, 없음.'});
+
+// ---------- 10주차 뷰·인덱스 ----------
+P({id:'w10-1', unit:'뷰·인덱스', src:'수업 10주차', title:'뷰 정의 · 장점 5 · 특징 4', type:'self',
+ q:'뷰를 정의하고, 뷰의 장점 다섯 가지와 특징 네 가지를 쓰시오. 뷰가 메모리나 속도에 영향을 주는가?',
+ ans:`정의: 하나 이상의 원본 테이블에서 조건에 맞는 데이터를 select로 가져와 만든 가상의 테이블. 데이터를 따로 저장하지 않고 부를 때마다 원본에서 다시 select 한다.
+장점: 편리성, 재사용성, 보안성, 독립성, 일관성
+특징: ① 원본 값에 따라 같이 변한다 ② 기본키를 가질 수 없다 ③ 독립적인 인덱스를 만들기 어렵다 ④ 삽입·삭제·갱신에 제약이 많다
+메모리·속도: 저장을 안 하므로 영향 없다.`,
+ point:'"가상"만 쓰면 반쪽. "원본에서 select로 만든다"가 들어가야 한다. 영향이 없는 이유는 인덱스가 없어서가 아니라 저장을 안 해서.'});
+P({id:'w10-3', unit:'뷰·인덱스', src:'수업 10주차 실습', title:"'축구' 도서 뷰 v1", type:'sql', data:'madang', table:T_MADANG,
+ q:"도서 테이블에서 '축구'가 들어간 도서의 도서번호·도서이름·출판사를 보이는 뷰 v1을 만들고 조회하시오.",
+ ans:`create view v1 as
+select bookid, bookname, publisher
+from book
+where bookname like '%축구%';
+
+select * from v1;`,
+ point:'처음 풀 때 틀린 곳: create view as v1 as(as는 하나), 열 사이 쉼표, like =(= 없음). 원본에 축구 책을 넣으면 v1에도 바로 보인다.'});
+P({id:'w10-4', unit:'뷰·인덱스', src:'수업 10주차 실습', title:'뷰에 넣으면 원본은? (기본키·NULL)', type:'self', table:T_MADANG,
+ q:"위 v1(bookid, bookname, publisher)에 (13, '가축구성', '한양출판사')를 넣으면 원본 book의 13번 행은 어떻게 되는가? 이미 원본에 있는 번호(예: 1)로 넣으면 어떻게 되는가?",
+ ans:`13번: 원본 book에 들어가고, v1에 없는 price는 NULL로 채워진다.
+1번: 원본에 이미 1번이 있어서 기본키 중복으로 막힌다(1062).
+뷰에 넣는 것은 실제로는 원본에 넣는 것이라 원본 제약을 그대로 받는다.`,
+ point:'채점 포인트: "price가 NULL", "원본 기본키 중복".'});
+P({id:'w10-6', unit:'뷰·인덱스', src:'수업 10주차 · 2023 기출 10번', title:'기본키 없는 뷰에 삽입 (갱신 제약 ①)', type:'self', table:T_MADANG,
+ q:"가격이 20000원 이상인 도서의 도서명·출판사·가격만 보이는 뷰 v2를 만들고, v2에 ('대한민국축구미래', '한양출판사', 20000)을 넣으면 어떻게 되는가? 원본 book에 직접 넣는 것과 무엇이 다른가?",
+ ans:`create view v2 as
+select bookname, publisher, price from book where price >= 20000;
+
+v2에는 기본키 bookid가 없어서 v2로 넣으면 원본의 bookid가 비게 되고, 기본키는 NULL이 될 수 없어 삽입이 막힌다.
+원본에 직접 넣을 때는 bookid까지 넣으므로 들어간다.`,
+ point:'이게 "기본키나 NOT NULL 속성을 포함하지 않은 뷰는 삽입할 수 없다"(제약 ①).'});
+P({id:'w10-7', unit:'뷰·인덱스', src:'수업 10주차 실습', title:'뷰 수정 두 가지 + 뷰 삭제', type:'self',
+ q:'v2를 도서번호까지 보이도록 수정하는 문장을 두 가지 방법으로 쓰고, v2를 삭제하는 문장을 쓰시오.',
+ ans:`① alter view v2 as
+   select bookid, bookname, publisher, price from book where price >= 20000;
+② create or replace view v2 as
+   select bookid, bookname, publisher, price from book where price >= 20000;
+삭제: drop view v2;`,
+ point:'과제 2번(alter view)과 같은 모양. 뷰 삭제는 drop view(drop table 아님).'});
+P({id:'w10-8', unit:'뷰·인덱스', src:'수업 10주차 실습 · 2023 기출 10번', title:'with check option 전후', type:'self', table:T_MADANG,
+ q:'v2(bookid, bookname, publisher, price, 조건 price >= 20000)에 15000원짜리 도서를 넣으면 원본과 v2에서 각각 어떻게 보이는가? 이를 막으려면 v2를 어떻게 바꾸는가? 바꾼 뒤 같은 삽입을 하면?',
+ ans:`그냥 넣으면: 원본 book에는 들어가지만 v2 조건(20000 이상)에 안 맞아 v2에는 안 보인다.
+막으려면:
+create or replace view v2 as
+select bookid, bookname, publisher, price from book where price >= 20000
+with check option;
+바꾼 뒤 같은 삽입: 뷰 조건을 어겨서 거부된다(오류).`,
+ point:'with check option = 뷰의 where 조건을 어기는 삽입·수정을 뷰를 통해 못 하게 막는 것. 에쁠받기 원본 설명은 부정확하니 이 문장으로 외운다.'});
+P({id:'w10-10', unit:'뷰·인덱스', src:'수업 10주차 실습 (상향판)', title:'출판사별 합계·평균 뷰 v3 + 평균 조건', type:'sql', data:'madang', table:T_MADANG,
+ q:'출판사별 도서 가격의 합계와 평균을 보이는 뷰 v3(열 이름: 출판사명, 합계, 평균)를 만들고, 평균이 20000원 이상인 출판사만 조회하시오. v3에 행을 넣을 수 있는가?',
+ ans:`create view v3(출판사명, 합계, 평균) as
+select publisher, sum(price), avg(price)
+from book
+group by publisher;
+
+select * from v3 where 평균 >= 20000;`,
+ point:'"출판사별" = group by. where 안에 avg() 못 씀 → 뷰 바깥에서 where 평균 >= 20000. v3에는 못 넣는다(계산된 속성, 제약 ②). 결과: 대한미디어 57000 28500.'});
+P({id:'w10-11', unit:'뷰·인덱스', src:'수업 10주차 실습', title:'조인 뷰 v4로 고객별 평균 (백 원 반올림)', type:'self', table:T_MADANG,
+ q:'고객 이름·도서 이름·판매가격을 보이는 뷰 v4를 만들고, v4를 이용해 고객별 평균 판매가격을 백 원 단위로 반올림해서 보이시오.',
+ ans:`create view v4 as
+select name, bookname, saleprice
+from customer c, orders o, book b
+where c.custid = o.custid and o.bookid = b.bookid;
+
+select name, round(avg(saleprice), -2) as 평균
+from v4
+group by name;`,
+ point:'조인한 뷰(제약 ③: 조인 뷰는 갱신 불가). 결과: 김연아 7500, 박지성 13000, 장미란 10300, 추신수 16500.'});
+P({id:'w10-13', unit:'뷰·인덱스', src:'수업 10주차 · 1절 상향판 #6', title:'인덱스는 왜 쓰나 + 좋은 속성 + 1175', type:'self',
+ q:"① 인덱스란 무엇이고 왜 쓰는가? ② 인덱스를 만들기 좋은 속성의 조건 세 가지 ③ drop index 인덱스이름; 만 쓰면? ④ update customer set phone = '010-1111-1234' where name = '박지성'; 이 Workbench에서 에러(1175)가 나는 이유와 해결 방법 두 가지",
+ ans:`① 테이블의 검색을 빠르게 하려고 만드는 자료구조(책의 찾아보기처럼). where 검색·조인·정렬이 빨라진다.
+② where 조건·조인에 자주 쓰이는 속성 / 값이 다양한(중복이 적은) 속성 / 수정이 자주 일어나지 않는 속성
+③ MySQL은 on 테이블이 있어야 한다 → drop index 인덱스이름 on 테이블이름;
+④ 안전 모드(safe update): where에 기본키가 아닌 칸(name)으로 update·delete 하면 막는다.
+   해결: where에 기본키 사용(where custid = 1) / set sql_safe_updates = 0; 으로 안전 모드 끄기`,
+ point:'교수 "인덱스 무시하지 마, 기말고사 내고 싶어용". 만들 때도 지울 때도 on 테이블(진단 때 to·from으로 씀).'});
+
+// ---------- 2023 실기 (goods · ordering · member · buy) ----------
+D.silgi = `create table goods (pronum char(4) primary key, proname varchar(20) not null, price int check(price > 0), stock int default 0);
+create table ordering (num int auto_increment primary key, pronum char(4), orderdate date not null, account int check(account > 0), orderprice int check(orderprice > 0), foreign key (pronum) references goods(pronum));
+insert into goods (pronum, proname, price) values ('AAAA','새우깡',1500),('BBBB','초코파이',1200),('CCCC','짱구',1500);`;
+const T_SILGI = `<p><b>goods</b>(pronum, proname, price, stock) : stock 기본값 0. (AAAA, 새우깡, 1500, 0) (BBBB, 초코파이, 1200, 0) (CCCC, 짱구, 1500, 0)</p>
+<p><b>ordering</b>(num 자동증가, pronum, orderdate, account, orderprice) : 입고. pronum은 goods 참조. 처음엔 비어 있다.</p>`;
+D.silgi2 = D.silgi + `
+create table member (id varchar(8) primary key, pwd varchar(8) not null, name varchar(10) not null, addr varchar(20), tel char(14) not null);
+create table buy (num int auto_increment primary key, id varchar(8), pronum char(4), account int, foreign key (id) references member(id), foreign key (pronum) references goods(pronum));
+insert into member values ('hong','1234','홍길동','경기도 성남시','010-1111-1234'),('hong12','2222','홍길순','경기도 안양시','010-1234-1234'),('ke12','4444','김수진','서울시 은평구','010-2222-7853'),('kim','8888','김고은','충북 청주시','010-3333-8963'),('lee','7854','이준기','경상북도 상주시','010-8974-1234'),('ohkj','1111','오경주',null,'010-2222-1234'),('park','1234','박보검','서울시 강남구','010-1456-5555'),('pjy','7821','박진영','경기도 고양시','010-8888-1234');
+insert into buy (num, id, pronum, account) values (1,'hong','BBBB',1),(2,'hong','AAAA',3),(3,'hong12','CCCC',2),(4,'kim','AAAA',5),(5,'lee','BBBB',2),(6,'pjy','CCCC',1),(7,'hong','BBBB',2);`;
+const T_SILGI2 = T_SILGI + `<p><b>member</b>(id, pwd, name, addr, tel): (hong, 홍길동, 경기도 성남시, 010-1111-1234) (hong12, 홍길순, 경기도 안양시, 010-1234-1234) (ke12, 김수진, 서울시 은평구, 010-2222-7853) (kim, 김고은, 충북 청주시, 010-3333-8963) (lee, 이준기, 경상북도 상주시, 010-8974-1234) (ohkj, 오경주, NULL, 010-2222-1234) (park, 박보검, 서울시 강남구, 010-1456-5555) (pjy, 박진영, 경기도 고양시, 010-8888-1234)</p>
+<p><b>buy</b>(num, id, pronum, account) <i>(연습용 예시 데이터)</i>: (1, hong, BBBB, 1) (2, hong, AAAA, 3) (3, hong12, CCCC, 2) (4, kim, AAAA, 5) (5, lee, BBBB, 2) (6, pjy, CCCC, 1) (7, hong, BBBB, 2)</p>`;
+P({id:'s23-1', unit:'ER·스키마', src:'2023 실기', title:'goods · ordering 테이블 만들기 (check · default · fk)', type:'ddl', data:'empty',
+ q:'다음 조건으로 goods와 ordering 테이블을 만드시오.<br>goods: pronum 문자 4자리 기본키, proname 문자 20 NOT NULL, price 정수 0보다 커야 함, stock 정수 기본값 0<br>ordering(입고): num 정수 자동증가 기본키, pronum 문자 4자리 goods 참조 외래키, orderdate 날짜 NOT NULL, account 정수 0보다 큼, orderprice 정수 0보다 큼',
+ ans:`create table goods (
+    pronum  char(4) primary key,
+    proname varchar(20) not null,
+    price   int check(price > 0),
+    stock   int default 0
+);
+create table ordering (
+    num        int auto_increment primary key,
+    pronum     char(4),
+    orderdate  date not null,
+    account    int check(account > 0),
+    orderprice int check(orderprice > 0),
+    foreign key (pronum) references goods(pronum)
+);`,
+ point:'기출 답안의 오타 defalut(0) → default 0. goods를 먼저(가리킬 표 먼저). 자동 채점은 칸·pk·fk만 본다(check·default는 직접 확인).'});
+P({id:'s23-2', unit:'트리거', src:'2023 실기', title:'입고 insert → 재고 증가', type:'sql', data:'silgi', table:T_SILGI,
+ q:'입고수량이 삽입되는 순간 상품코드가 같은 제품의 재고 수량이 변경되는 트리거를 작성하시오.<br>확인: AAAA 10개 입고 → AAAA stock 0 → 10',
+ check:`insert into ordering (pronum, orderdate, account, orderprice) values ('AAAA','2023-11-20',10,1000);
+insert into ordering (pronum, orderdate, account, orderprice) values ('BBBB','2023-11-20',5,800);
+select pronum, stock from goods;`,
+ ans:`delimiter //
+create trigger tr_in1
+after insert on ordering for each row
+begin
+    update goods set stock = stock + new.account where pronum = new.pronum;
+end //
+delimiter ;`,
+ point:'입고는 +new. 칸 이름 문제 그대로(stock, account). where 빠지면 전 상품 재고 증가.'});
+P({id:'s23-3', unit:'트리거', src:'2023 실기', title:'입고수량 update → 재고 변경', type:'sql', data:'silgi', table:T_SILGI,
+ setup:`insert into ordering (num, pronum, orderdate, account, orderprice) values (1,'AAAA','2023-11-20',10,1000); update goods set stock = 10 where pronum = 'AAAA';`,
+ q:'입고수량 변경과 동시에 상품코드가 같은 경우 재고수량이 변경되는 트리거를 작성하시오.<br>확인: 입고 1번(AAAA 10개, stock 10)의 account를 4로 수정 → stock 4',
+ check:`update ordering set account = 4 where num = 1;
+select pronum, stock from goods;`,
+ ans:`delimiter //
+create trigger tr_up1
+after update on ordering for each row
+begin
+    update goods set stock = stock - old.account + new.account where pronum = new.pronum;
+end //
+delimiter ;`,
+ point:'옛 수량을 빼고 새 수량을 더한다. 2024 10번과 같은 모양.'});
+P({id:'s23-4', unit:'트리거', src:'2023 실기', title:'입고 delete → 재고 감소', type:'sql', data:'silgi', table:T_SILGI,
+ setup:`insert into ordering (num, pronum, orderdate, account, orderprice) values (1,'AAAA','2023-11-20',10,1000),(4,'BBBB','2023-11-21',6,800); update goods set stock = 10 where pronum = 'AAAA'; update goods set stock = 6 where pronum = 'BBBB';`,
+ q:'입고 레코드를 삭제하면 상품 재고수량이 변경되는 트리거를 작성하시오.<br>확인: 입고번호 4번(BBBB 6개) 삭제 → BBBB stock 6 → 0',
+ check:`delete from ordering where num = 4;
+select pronum, stock from goods;`,
+ ans:`delimiter //
+create trigger tr_dl1
+after delete on ordering for each row
+begin
+    update goods set stock = stock - old.account where pronum = old.pronum;
+end //
+delimiter ;`,
+ point:'delete에는 new가 없다 → old. 재고 숫자를 바꾸니 update.'});
+P({id:'s23-5', unit:'ER·스키마', src:'2023 실기', title:'member · buy 테이블 만들기 (fk 두 개)', type:'ddl', data:'silgi', table:T_SILGI,
+ q:'goods가 있을 때 다음 테이블을 만드시오.<br>member: id 문자 8 기본키, pwd 문자 8 NOT NULL, name 문자 10 NOT NULL, addr 문자 20, tel 문자 14 NOT NULL<br>buy(구입): num 정수 자동증가 기본키, id는 member 참조, pronum은 goods 참조, account 정수',
+ ans:`create table member (
+    id   varchar(8) primary key,
+    pwd  varchar(8) not null,
+    name varchar(10) not null,
+    addr varchar(20),
+    tel  char(14) not null
+);
+create table buy (
+    num     int auto_increment primary key,
+    id      varchar(8),
+    pronum  char(4),
+    account int,
+    foreign key (id) references member(id),
+    foreign key (pronum) references goods(pronum)
+);`,
+ point:'member를 buy보다 먼저. buy의 fk는 두 줄. 기출 원본은 member insert 하나에서 addr를 빠뜨려 에러가 났다(값 개수 = 칸 개수).'});
+P({id:'s23-6', unit:'트리거', src:'2023 실기', title:'구매 insert → 재고 감소', type:'sql', data:'silgi2', table:T_SILGI2,
+ setup:`delete from buy; update goods set stock = 5;`,
+ q:"buy에 구매가 들어오면 해당 상품의 재고가 구매 수량만큼 줄어드는 트리거를 작성하시오. (buy는 비우고 모든 상품 stock 5에서 시작)<br>확인: insert into buy (id, pronum, account) values ('hong', 'BBBB', 1); → BBBB stock 5 → 4",
+ check:`insert into buy (num, id, pronum, account) values (1,'hong','BBBB',1);
+select pronum, stock from goods;`,
+ ans:`delimiter //
+create trigger tr_in22
+after insert on buy for each row
+begin
+    update goods set stock = stock - new.account where pronum = new.pronum;
+end //
+delimiter ;`,
+ point:'구매는 입고와 부호가 반대(−new). 감시하는 표는 buy, 고치는 표는 goods.'});
+P({id:'s23-7', unit:'조인·부질의·순번', src:'2023 실기 7-1', title:'홍씨 고객이 무엇을 몇 개 (문자함수 금지)', type:'sql', data:'silgi2', table:T_SILGI2,
+ q:'홍씨 성을 가진 고객이 어떤 물건을 몇 개 구입하였는지 이름, 구입 개수 합계, 상품명, 주소를 검색하시오. 단, 문자함수를 사용하지 마시오.',
+ ans:`select m.name, sum(b.account), g.proname, m.addr
+from buy b
+inner join member m on m.id = b.id
+inner join goods g on b.pronum = g.pronum
+where m.name like '홍%'
+group by m.name, g.proname, m.addr;`,
+ point:'문자함수(left) 금지 → like \'홍%\'. 기출 답 오타 good → goods, 칸은 addr(address ✗). 홍길동 초코파이 3, 새우깡 3, 홍길순 짱구 2.'});
+P({id:'s23-8', unit:'뷰·인덱스', src:'2023 실기 7-2', title:'구입 안 한 고객은 상품명 NULL인 뷰', type:'sql', data:'silgi2', table:T_SILGI2,
+ q:'물건을 한 번도 구입하지 않은 고객은 상품명이 NULL로 채워지는 뷰 v_buy(이름, 상품명)를 작성하고, 구입하지 않은 고객만 검색하시오.',
+ ans:`create view v_buy(이름, 상품명) as
+select m.name, g.proname
+from member m
+left outer join buy b on m.id = b.id
+left outer join goods g on b.pronum = g.pronum;
+
+select * from v_buy where 상품명 is null;`,
+ point:'"모든 고객" 기준이라 member가 왼쪽, left join을 끝까지 두 번. 기출 답안은 buy를 왼쪽에 둬서 틀렸다. 결과: 김수진, 오경주, 박보검.'});
+P({id:'s23-9', unit:'내장함수·마스킹·날짜', src:'2023 실기 7-3', title:'누가 무엇을 몇 개 + 전화 뒤 4자리 * + 정렬', type:'sql', data:'silgi2', table:T_SILGI2, ordered:true,
+ q:'어떤 고객이 어떤 상품을 몇 개 구매했는지 이름, 상품명, 구입 개수, 전화번호를 검색하시오. 이름이 같으면 개수가 많은 순으로 정렬하고, 전화번호 뒤 4자리는 *로 나타내시오.',
+ ans:`select m.name, g.proname, b.account, concat(substr(m.tel, 1, 9), '****') as tel
+from buy b
+inner join member m on m.id = b.id
+inner join goods g on b.pronum = g.pronum
+order by m.name, b.account desc;`,
+ point:'정렬 두 단계: order by 이름, 개수 desc. 마스킹은 rpad(left(tel, 9), 13, \'*\')도 같다.'});
+
+// ---------- OX (수업 메모 문장) ----------
+P({id:'ox-1', unit:'OX', src:'OX 연습(수업 메모 문장)', title:'OX 1: 뷰 · 인덱스', type:'self',
+ q:'O, X로 판정하고 X면 고쳐 쓰시오.<br>① 뷰는 select 결과를 따로 저장해 두는 테이블이다.<br>② 조인된 뷰는 갱신할 수 없다.<br>③ 집계함수를 쓴 뷰에는 행을 삽입할 수 있다.<br>④ with check option은 뷰의 where 조건에 맞지 않는 삽입·수정을 막는다.<br>⑤ 인덱스를 지울 때는 drop index 인덱스이름 on 테이블이름; 을 쓴다.',
+ ans:`① X — 가상 테이블. 저장하지 않고 볼 때마다 원본에서 select
+② O
+③ X — 계산된 속성이라 원본 어디에 넣을지 몰라 막힌다
+④ O
+⑤ O`,
+ point:'뷰 갱신 제약 3개: 기본키·NOT NULL 없는 뷰 삽입 불가 / 계산·집계 뷰 갱신 불가 / 조인 뷰 갱신 불가.'});
+P({id:'ox-2', unit:'OX', src:'OX 연습(수업 메모 문장)', title:'OX 2: 트리거 · 프로시저', type:'self',
+ q:'O, X로 판정하고 X면 고쳐 쓰시오.<br>① 트리거는 call로 호출해야 실행된다.<br>② insert 트리거에서는 old를 쓸 수 있다.<br>③ 트리거는 alter로 고칠 수 없어서 drop 후 다시 만든다.<br>④ 프로시저 매개변수의 in은 생략해도 된다.<br>⑤ 프로시저에서 select count(*) as num 으로 변수에 값을 넣는다.',
+ ans:`① X — 사건이 생기면 자동 실행. call은 프로시저
+② X — insert는 new만 (1363)
+③ O
+④ X — 교수 "in 생략하면 안 된다"
+⑤ X — select count(*) into num (as 사용 불가)`,
+ point:'12/1·11/17 메모 문장 그대로.'});
+P({id:'ox-3', unit:'OX', src:'OX 연습(수업 메모 문장)', title:'OX 3: 설계 · 관계대수', type:'self',
+ q:'O, X로 판정하고 X면 고쳐 쓰시오.<br>① 설계 순서는 요구사항 분석 → 개념적 설계 → 논리적 설계 → 물리적 설계 → 구현이다.<br>② N:M 관계는 외래키로만 표현한다.<br>③ 복합 속성은 별도의 릴레이션으로 변환한다.<br>④ 다중 값 속성은 릴레이션으로 변환한다.<br>⑤ 셀렉션(σ)과 프로젝션(π)은 일반 집합연산이다.',
+ ans:`① O
+② X — N:M은 릴레이션으로 변환(1:N, 1:1이 외래키)
+③ X — 복합 속성은 단순 속성으로 펼쳐 칸으로
+④ O
+⑤ X — 순수 관계연산(σ π ⋈ ÷). 일반 집합연산은 ∪ ∩ − ×`,
+ point:'복합은 쪼갠다(칸), 다중은 여러 개(표).'});
+
+// ---------- 1절 상향판에서 빠졌던 것 ----------
+P({id:'up-3', unit:'내장함수·마스킹·날짜', src:'상향판 (1절 #1)', title:'축구책 출판사 책을 산 고객 · 가운데 * · 전화 가운데 4자리 * (concat)', type:'sql', data:'madang', table:T_MADANG,
+ q:"도서명에 '축구'가 들어간 책을 낸 출판사의 책을 산 주문에 대해 고객 이름(가운데 글자 *), 도서명, 전화번호(가운데 4자리 *, 예: 000-****-0001)를 검색하시오. 출판사 조건은 in 부속질의로, 마스킹은 concat으로 쓰시오.",
+ ans:`select concat(left(name, 1), '*', right(name, 1)) as 이름,
+       bookname,
+       concat(left(phone, 4), '****', right(phone, 5)) as 전화번호
+from customer c, orders o, book b
+where c.custid = o.custid and o.bookid = b.bookid
+  and b.publisher in (select publisher from book where bookname like '%축구%');`,
+ point:'출판사가 여러 개(굿스포츠·나무수·대한미디어)라 in. 표 3개 → 조인 조건 2개. 가운데 4자리 = left 4 + **** + right 5.'});
+P({id:'up-4', unit:'내장함수·마스킹·날짜', src:'상향판 (1절 #1, replace만)', title:'같은 문제를 replace만으로', type:'sql', data:'madang', table:T_MADANG,
+ q:"위 문제(축구책 출판사 책을 산 주문의 고객 이름·도서명·전화번호)를 이번에는 replace 함수만으로 마스킹하시오. (이름 가운데 글자 *, 전화 가운데 4자리 *)",
+ ans:`select replace(name, substr(name, 2, 1), '*') as 이름,
+       bookname,
+       replace(phone, substr(phone, 5, 4), '****') as 전화번호
+from customer c, orders o, book b
+where c.custid = o.custid and o.bookid = b.bookid
+  and b.publisher in (select publisher from book where bookname like '%축구%');`,
+ point:'replace는 같은 글자를 전부 바꾼다(010-5678-5678 이면 둘 다 바뀜). 문제가 "replace만"이라 할 때만 쓴다.'});
+P({id:'up-5', unit:'뷰·인덱스', src:'상향판 (1절 #4)', title:'한 번도 주문 안 한 고객 뷰 + ifnull', type:'sql', data:'madang', table:T_MADANG,
+ q:'모든 고객의 이름과 총 구매액을 보이는 뷰 주문현황(이름, 총구매액)을 만드시오. 주문이 없으면 총구매액은 0이다. 그다음 뷰를 이용해 한 번도 주문하지 않은 고객만 검색하시오.',
+ ans:`create view 주문현황(이름, 총구매액) as
+select name, ifnull(sum(saleprice), 0)
+from customer c left outer join orders o on c.custid = o.custid
+group by c.custid, name;
+
+select * from 주문현황 where 총구매액 = 0;`,
+ point:'뷰 안에서 0으로 바꿨으니 바깥 조건은 = 0(is null 아님). 관계대수로는 Customer ⟕(custid) Orders. 결과: 박세리 0.'});
+P({id:'up-6', unit:'내장함수·마스킹·날짜', src:'상향판 (1절 #5)', title:'박지성 주문의 반품기한 한 달 뒤 0000/00/00', type:'self', table:T_MADANG,
+ q:"박지성이 주문한 주문의 도서명, 주문일, 주문일로부터 한 달 뒤 반품기한을 0000/00/00 형식으로 주문일 순으로 검색하시오.",
+ ans:`select bookname, orderdate,
+       date_format(adddate(orderdate, interval 1 month), '%Y/%m/%d') as 반품기한
+from customer c, orders o, book b
+where c.custid = o.custid and o.bookid = b.bookid
+  and c.name = '박지성'
+order by orderdate;`,
+ point:'기준은 열(orderdate). 결과: 축구의 역사 2014/08/01, 축구의 이해 2014/08/03, 축구아는 여자 2014/08/07.'});
+
+// ---------- 오늘 헷갈린 것 다시 ----------
+D.hist = `create table 상품 (상품번호 char(4) primary key, 상품명 varchar(10), 재고 int);
+create table 재고이력 (이력번호 int auto_increment primary key, 상품번호 char(4), 변화량 int);
+insert into 상품 values ('A001','볼펜',50),('A002','노트',30);`;
+P({id:'nb-1', unit:'트리거', src:'상향판 (중첩 트리거 b 다시)', title:'재고 변경 → 이력에 변화량 저장', type:'sql', data:'hist', ordered:true,
+ table:`<p><b>상품</b>(상품번호, 상품명, 재고): (A001, 볼펜, 50) (A002, 노트, 30)</p><p><b>재고이력</b>(이력번호 자동증가, 상품번호, 변화량) : 처음엔 비어 있다</p>`,
+ q:'상품 테이블의 재고가 변경되면 재고이력에 상품번호와 변화량(새 재고 − 이전 재고)을 저장하는 트리거를 작성하시오.<br>확인: A001 재고 50 → 47, 그다음 47 → 52 → 이력 (A001, -3) (A001, 5)',
+ check:`update 상품 set 재고 = 47 where 상품번호 = 'A001';
+update 상품 set 재고 = 52 where 상품번호 = 'A001';
+select 상품번호, 변화량 from 재고이력 order by 이력번호;`,
+ ans:`delimiter //
+create trigger t_hist
+after update on 상품 for each row
+begin
+    insert into 재고이력 (상품번호, 변화량) values (new.상품번호, new.재고 - old.재고);
+end //
+delimiter ;`,
+ point:'감시하는 표 = 상품이니 new·old도 상품 줄. 변화량은 계산해서 insert 값에 바로(insert 후 update로 더하면 NULL).'});
+D.book2 = D.book + `
+create table 출고 (출고번호 int auto_increment primary key, 도서번호 varchar(10), 출고수량 int);`;
+P({id:'nb-2', unit:'트리거', src:'상향판 (중첩 트리거 b 다시)', title:'판매 → 재고 → 출고 (중첩)', type:'sql', data:'book2', ordered:true,
+ table:T_BOOK + `<p><b>출고</b>(출고번호 자동증가, 도서번호, 출고수량) : 처음엔 비어 있다</p>`,
+ setup:`create trigger t_sale after insert on 판매 for each row begin update 도서 set 재고 = 재고 - new.수량 where 도서번호 = new.도서번호; end;`,
+ q:'(판매가 들어오면 도서 재고를 줄이는 트리거는 이미 있다) 도서 테이블의 재고가 변경되면, 출고 테이블에 도서번호와 줄어든 수량을 저장하는 트리거를 작성하시오.<br>확인: 판매 (1, B001, 3) (2, B002, 4) → 출고 (B001, 3) (B002, 4)',
+ check:`insert into 판매 values (1,'B001',3);
+insert into 판매 values (2,'B002',4);
+select 도서번호, 출고수량 from 출고 order by 출고번호;`,
+ ans:`delimiter //
+create trigger t_out
+after update on 도서 for each row
+begin
+    insert into 출고 (도서번호, 출고수량) values (new.도서번호, old.재고 - new.재고);
+end //
+delimiter ;`,
+ point:'수업 deltri와 같은 모양. 도서 줄에는 판매 수량이 없다 → old.재고 - new.재고. 칸 이름은 출고 표의 것(도서번호, 출고수량).'});
+P({id:'ps-2', unit:'프로시저', src:'킬러 (12/1 메모 · 매개변수 이름 연습)', title:'주소 일부 또는 전화 없는 사람 (매개변수 이름 맞추기)', type:'self',
+ table:`<p><b>person</b>(id, name, address, phone): (1, 홍길동, 서울 강남구, 010-1111-2222) (2, 김철수, 서울 종로구, NULL) (3, 이영희, 경기 안산시, 010-3333-4444) (4, 박길동, 경기 수원시, NULL) (5, 최서울, 부산 해운대구, 010-5555-6666)</p>`,
+ q:"매개변수 in시 (주소에 들어갈 값)와 in성 (이름 첫 글자)을 받아, 주소에 in시가 들어 있고 이름이 in성으로 시작하며 전화번호가 없는 사람의 이름과 주소를 검색하는 프로시저 p_find를 작성하고 ('경기', '박')으로 호출하시오.",
+ ans:`delimiter //
+create procedure p_find (
+    in in시 varchar(20),
+    in in성 varchar(10)
+)
+begin
+    select name, address from person
+    where address like concat('%', in시, '%')
+      and name like concat(in성, '%')
+      and phone is null;
+end //
+delimiter ;
+
+call p_find('경기', '박');`,
+ point:'선언한 이름(in시, in성)을 본문에서 그대로. 성으로 "시작" = concat(in성, \'%\')(앞 % 없음). 결과: 박길동 경기 수원시. 곧은 따옴표, end // 엔터 delimiter ;.'});
 // ===== 저장 =====
 const KEY='dbfinal-v1';
 let S={}; try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){S={}}
 S.p=S.p||{}; S.view=S.view||{tab:'list',unit:'전체',src:'전체',only:'전체'};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const st=id=>S.p[id]||(S.p[id]={});
-const UNITS=['트리거','프로시저','ER·스키마','설계 서술','뷰·인덱스','내장함수·마스킹·날짜','조인·부질의·순번','관계대수'];
-const SRCS=['수업','2024','2023','상향판','킬러','연습'];
+const UNITS=['트리거','프로시저','ER·스키마','설계 서술','뷰·인덱스','내장함수·마스킹·날짜','조인·부질의·순번','관계대수','OX'];
+const SRCS=['수업','2024','2023','실기','상향판','킬러','연습'];
 const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const $=s=>document.querySelector(s);
 
@@ -961,14 +1498,14 @@ function show(){ const s=st(S.view.open); s.shown=true; save(); $('#key').style.
 function mark(k){ const s=st(S.view.open); s.mark=k; s.t=Date.now(); save(); render(); setTimeout(()=>{ const k2=$('#key'); k2&&k2.scrollIntoView(); },0); }
 // 오늘 할 것
 const PLAN=[
- ['토 12/5', '금요일 남은 것: 판매 delete 다시 · 설계 5·5 · 트리거 서술 · 프로시저(수업 p_test → 2024 12 → 검색 상향)', b=>['트리거','설계 서술','프로시저'].includes(b.unit)],
- ['일 12/6', 'ER → 스키마 · 함수 × 조인 × 부질의 · 뷰·인덱스 · company 확인학습 14', b=>['ER·스키마','내장함수·마스킹·날짜','조인·부질의·순번','뷰·인덱스'].includes(b.unit)],
+ ['토 12/5', '중첩 트리거 b 다시(nb-1·nb-2) → 2023 실기 트리거·조회 → 프로시저 검색(ps-2) → 9주차 내장함수 1~16', b=>['트리거','설계 서술','프로시저'].includes(b.unit)||/^w9-\d/.test(b.id)||/^s23-/.test(b.id)],
+ ['일 12/6', '9주차 심화 H1~H13 · 10주차 뷰·인덱스 실습 · 상향판(up-3~6) · company 확인학습 14 · ER → 스키마', b=>['ER·스키마','내장함수·마스킹·날짜','조인·부질의·순번','뷰·인덱스'].includes(b.unit)],
  ['월 12/7', '모의고사 2회(50분) → 틀린 것만 다시', b=>['m','x'].includes(st(b.id).mark)],
- ['12/8 오전', '틀린 것만 · 서술 키워드 · 관계대수 빈칸', b=>['m','x'].includes(st(b.id).mark)||['설계 서술','관계대수'].includes(b.unit)],
+ ['12/8 오전', '틀린 것만 · OX · 서술 키워드 · 관계대수 빈칸', b=>['m','x'].includes(st(b.id).mark)||['설계 서술','관계대수','OX'].includes(b.unit)],
 ];
 function todayView(){ return PLAN.map(([d,txt,f])=>{ const L=BANK.filter(f); const c=counts(L); return `<div class="box"><h1>${d}</h1><p class="mut">${txt}</p>${barHtml(c,L.length)}<div class="mut">${L.length}문제 · ○ ${c.o} △ ${c.m} ✗ ${c.x} · 안 풂 ${c.n}</div><div class="list">${L.filter(b=>st(b.id).mark!=='o').slice(0,40).map(itemHtml).join('')}</div></div>`; }).join(''); }
 // 모의고사: 2024 13문제 틀
-const SLOTS=[['k24-1','w11-12','f-2','kill-1'],['k24-2','k23-7','up-1'],['w11-11','up-2'],['w11-10','eB-3'],['f-5','f-6'],['v-3','w11-13'],['r-1'],['d-1','d-2'],['t24-9','tc-4','tu-1'],['t24-10','tc-2','tc-5'],['t24-11','tc-3','tk-1','tu-2'],['p24-12','p-4','pk-1','pk-2'],['e24-13','eB-1','eC-1','ep-7']];
+const SLOTS=[['k24-1','w11-12','f-2','kill-1','up-3','up-4','w9-h6'],['k24-2','k23-7','up-1'],['w11-11','up-2','w9-h12','w9-h3'],['w11-10','eB-3','up-5','s23-8','w9-h2'],['f-5','f-6','up-6','w9-12','w9-h5'],['v-3','w11-13','w10-13'],['r-1'],['d-1','d-2'],['t24-9','tc-4','tu-1','s23-2','s23-6'],['t24-10','tc-2','tc-5','s23-3','nb-1','nb-2'],['t24-11','tc-3','tk-1','tu-2','s23-4'],['p24-12','p-4','pk-1','pk-2','ps-2'],['e24-13','eB-1','eC-1','ep-7']];
 function newMock(){ S.mock={ids:SLOTS.map(a=>a[Math.floor(Math.random()*a.length)]),start:Date.now()}; save(); render(); }
 function mockList(){ return (S.mock?.ids||[]).map(id=>BANK.find(b=>b.id===id)).filter(Boolean); }
 function mockView(){ if(!S.mock) return `<p>2024 기말 13문제 틀에 맞춰 문제를 무작위로 골라요. 50분 타이머가 돌아가요.</p><button class="pri" onclick="newMock()">모의고사 시작</button>`; const L=mockList(); return `<div class="row"><span class="timer" id="tm"></span><button onclick="newMock()">새로 뽑기</button><button onclick="endMock()">끝내기</button></div><div class="list">${L.map((b,i)=>itemHtml(b).replace('<div class="t">',`<div class="t">${i+1}. `)).join('')}</div>`; }
