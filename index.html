@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>데이터베이스 기말 연습</title>
+<style>
+:root{--bg:#fff;--fg:#141414;--mut:#6b6b6b;--line:#e4e4e4;--card:#f6f6f6;--acc:#2563eb;--ok:#15803d;--mid:#b45309;--bad:#b91c1c;--code:#f2f2f2}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--fg:#f2f2f2;--mut:#9a9a9a;--line:#2a2a2a;--card:#1a1a1a;--acc:#60a5fa;--ok:#4ade80;--mid:#fbbf24;--bad:#f87171;--code:#1c1c1c}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;padding:12px 16px 120px}
+header{position:sticky;top:0;background:var(--bg);z-index:5;padding:10px 0 8px;border-bottom:1px solid var(--line)}
+h1{font-size:19px;margin:0}
+.sub{color:var(--mut);font-size:13px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+button,.btn{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;padding:8px 12px;cursor:pointer}
+button.on{border-color:var(--acc);color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;display:flex;margin:8px 0}
+.bar i{display:block;height:100%}
+.list .it{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.it .t{flex:1}
+.it .s{font-size:12px;color:var(--mut)}
+.dot{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.dot.o{border-color:var(--ok);color:var(--ok)}.dot.m{border-color:var(--mid);color:var(--mid)}.dot.x{border-color:var(--bad);color:var(--bad)}
+.chip{display:inline-block;font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-right:4px}
+.q{margin:12px 0}
+.q table,.res table{border-collapse:collapse;font-size:14px;margin:6px 0;display:block;overflow-x:auto}
+.q td,.q th,.res td,.res th{border:1px solid var(--line);padding:3px 8px;white-space:nowrap}
+.q p{margin:6px 0}
+textarea{width:100%;min-height:220px;font:15px/1.5 ui-monospace,Menlo,monospace;background:var(--code);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+pre{white-space:pre-wrap;word-break:break-word;font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--code);border-radius:10px;padding:10px;margin:6px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.verdict{font-weight:600;margin:6px 0}
+.verdict.o{color:var(--ok)}.verdict.x{color:var(--bad)}.verdict.m{color:var(--mid)}
+.box{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.mut{color:var(--mut);font-size:14px}
+.er{max-width:440px;margin:8px 0}
+.er svg{width:100%;height:auto;display:block}
+.timer{font-variant-numeric:tabular-nums;font-weight:600}
+.legend{font-size:12px;color:var(--mut)}
+input[type=text]{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--code);color:var(--fg)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<script>
+// ===== 데이터셋 =====
+const D = {};
+D.company = `create table department (deptno int primary key, deptname varchar(10) not null, floor int);
+create table employee (empno int primary key, empname varchar(10) not null, title varchar(10), manager int, salary int, dno int);
+insert into department values (1,'영업',8),(2,'기획',10),(3,'개발',9),(4,'총무',7);
+insert into employee values (1003,'조민희','과장',4377,3000000,2),(1365,'김상원','사원',3426,1500000,1),(2106,'김창섭','대리',1003,2500000,2),(3011,'이수민','부장',4377,4000000,3),(3426,'박영권','과장',4377,3000000,1),(3427,'최종철','사원',3011,1500000,3),(4377,'이성래','이사',null,5000000,2);`;
+const T_COMPANY = `<p><b>employee</b>(empno, empname, title, manager, salary, dno)</p>
+<table><tr><th>empno</th><th>empname</th><th>title</th><th>manager</th><th>salary</th><th>dno</th></tr>
+<tr><td>2106</td><td>김창섭</td><td>대리</td><td>1003</td><td>2500000</td><td>2</td></tr>
+<tr><td>3426</td><td>박영권</td><td>과장</td><td>4377</td><td>3000000</td><td>1</td></tr>
+<tr><td>3011</td><td>이수민</td><td>부장</td><td>4377</td><td>4000000</td><td>3</td></tr>
+<tr><td>1003</td><td>조민희</td><td>과장</td><td>4377</td><td>3000000</td><td>2</td></tr>
+<tr><td>3427</td><td>최종철</td><td>사원</td><td>3011</td><td>1500000</td><td>3</td></tr>
+<tr><td>1365</td><td>김상원</td><td>사원</td><td>3426</td><td>1500000</td><td>1</td></tr>
+<tr><td>4377</td><td>이성래</td><td>이사</td><td>NULL</td><td>5000000</td><td>2</td></tr></table>
+<p><b>department</b>(deptno, deptname, floor): (1, 영업, 8) (2, 기획, 10) (3, 개발, 9) (4, 총무, 7)</p>`;
+D.goods = `create table 상품 (상품번호 char(4) primary key, 상품명 varchar(10), 재고수량 int);
+create table 입고 (입고번호 int primary key, 상품번호 char(4), 물품명 varchar(10), 입고수량 int, 배송업체 varchar(10), foreign key (상품번호) references 상품(상품번호));
+insert into 상품 values ('AAAA','초코',10),('BBBB','바나나',10),('CCCC','딸기',10);`;
+const T_GOODS = `<p><b>상품</b>(상품번호, 상품명, 재고수량): (AAAA, 초코, 10) (BBBB, 바나나, 10) (CCCC, 딸기, 10)</p>
+<p><b>입고</b>(입고번호, 상품번호, 물품명, 입고수량, 배송업체) : 상품번호는 상품을 참조하는 외래키. 처음엔 비어 있다.</p>`;
+D.book = `create table 도서 (도서번호 varchar(10) primary key, 도서명 varchar(20), 재고 int);
+create table 판매 (판매번호 int primary key, 도서번호 varchar(10), 수량 int, foreign key (도서번호) references 도서(도서번호));
+insert into 도서 values ('B001','데이터베이스',10),('B002','알고리즘',20);`;
+const T_BOOK = `<p><b>도서</b>(도서번호, 도서명, 재고): (B001, 데이터베이스, 10) (B002, 알고리즘, 20)</p>
+<p><b>판매</b>(판매번호, 도서번호, 수량) : 도서번호는 도서를 참조. 처음엔 비어 있다.</p>`;
+D.tri = `create table triaa (id int primary key, name char(20));
+create table tribb (id_1 int primary key, name_1 char(20));`;
+const T_TRI = `<p><b>triaa</b>(id, name), <b>tribb</b>(id_1, name_1)</p>`;
+D.prod = `create table product (prono int primary key, proname char(20), account int);
+create table ordering (orderno int auto_increment primary key, userid varchar(20), prono int, ordercount int, foreign key (prono) references product(prono));
+create table deliver (delno int auto_increment primary key, prono int, dcount int, foreign key (prono) references product(prono));
+insert into product values (1,'사과',100),(2,'귤',100),(3,'메론',100);`;
+const T_PROD = `<p><b>product</b>(prono, proname, account) : account는 재고. (1, 사과, 100) (2, 귤, 100) (3, 메론, 100)</p>
+<p><b>ordering</b>(orderno, userid, prono, ordercount) : orderno 자동 증가, prono는 product 참조</p>
+<p><b>deliver</b>(delno, prono, dcount) : delno 자동 증가, prono는 product 참조</p>`;
+D.cust = `create table customer (custid int primary key, name varchar(10), phone varchar(20));
+insert into customer values (1,'박지성','000-5000-0001'),(2,'김연아','000-6000-0001'),(3,'장미란','000-7000-0001'),(4,'추신수','000-8000-0001'),(5,'박세리',null);`;
+const T_CUST = `<p><b>customer</b>(custid, name, phone): (1, 박지성, 000-5000-0001) (2, 김연아, 000-6000-0001) (3, 장미란, 000-7000-0001) (4, 추신수, 000-8000-0001) (5, 박세리, NULL)</p>`;
+D.school = `create table 학과(학과번호 int primary key, 학과명 varchar(20), 건물 varchar(20), 호실 varchar(20));
+create table 과목(과목번호 int primary key, 과목명 varchar(20));
+create table 학생(학번 varchar(20) primary key, 이름 varchar(20), 학과번호 int, foreign key (학과번호) references 학과(학과번호));
+create table 전화번호(학번 varchar(20), 전화번호 varchar(20), primary key(학번, 전화번호), foreign key(학번) references 학생(학번));
+create table 수강(학번 varchar(20), 과목번호 int, 성적 int, primary key(학번, 과목번호), foreign key (학번) references 학생(학번), foreign key (과목번호) references 과목(과목번호));
+insert into 학과 values (1,'컴퓨터','공학관','101'),(2,'경영','경상관','201');
+insert into 과목 values (10,'데이터베이스'),(20,'알고리즘');
+insert into 학생 values ('s1','김철수',1),('s2','이영희',1),('s3','박민수',2);
+insert into 전화번호 values ('s1','010-1111-2222'),('s1','010-3333-4444'),('s2','010-5555-6666'),('s3','010-7777-8888');
+insert into 수강 values ('s1',10,90),('s2',10,80),('s1',20,70),('s3',20,60);`;
+const T_SCHOOL = `<p><b>학과</b>(학과번호, 학과명, 건물, 호실): (1, 컴퓨터, 공학관, 101) (2, 경영, 경상관, 201)</p>
+<p><b>학생</b>(학번, 이름, 학과번호): (s1, 김철수, 1) (s2, 이영희, 1) (s3, 박민수, 2)</p>
+<p><b>전화번호</b>(학번, 전화번호): (s1, 010-1111-2222) (s1, 010-3333-4444) (s2, 010-5555-6666) (s3, 010-7777-8888)</p>
+<p><b>과목</b>(과목번호, 과목명): (10, 데이터베이스) (20, 알고리즘)</p>
+<p><b>수강</b>(학번, 과목번호, 성적): (s1, 10, 90) (s2, 10, 80) (s1, 20, 70) (s3, 20, 60)</p>`;
+D.hall = `create table 공연장 (공연장번호 int primary key, 공연장명 varchar(20), 시 varchar(10), 구 varchar(10), 상세주소 varchar(30));
+create table 공연 (공연번호 int primary key, 공연명 varchar(20), 공연일 date, 공연장번호 int, foreign key (공연장번호) references 공연장(공연장번호));
+create table 회원 (회원번호 int primary key, 이름 varchar(10));
+create table 예약 (공연번호 int, 회원번호 int, 예약일 date, 좌석수 int, primary key (공연번호, 회원번호), foreign key (공연번호) references 공연(공연번호), foreign key (회원번호) references 회원(회원번호));
+insert into 공연장 values (1,'예술의전당','서울','서초','남부순환로'),(2,'세종문화회관','서울','종로','세종대로'),(3,'안산문화예술의전당','안산','단원','화랑로');
+insert into 공연 values (10,'오페라','2026-12-20',1),(11,'뮤지컬','2026-12-24',1),(12,'연극','2026-12-25',2);
+insert into 회원 values (100,'홍길동'),(101,'김철수');
+insert into 예약 values (10,100,'2026-12-01',2),(10,101,'2026-12-02',3),(11,100,'2026-12-03',1);`;
+const T_HALL = `<p><b>공연장</b>(공연장번호, 공연장명, 시, 구, 상세주소): (1, 예술의전당, …) (2, 세종문화회관, …) (3, 안산문화예술의전당, …)</p>
+<p><b>공연</b>(공연번호, 공연명, 공연일, 공연장번호): (10, 오페라, 1번) (11, 뮤지컬, 1번) (12, 연극, 2번)</p>
+<p><b>예약</b>(공연번호, 회원번호, 예약일, 좌석수): (10, 100, 2석) (10, 101, 3석) (11, 100, 1석)</p>`;
+
+const ER_LEGEND = true;
+// ===== 문제 =====
+// type: 'sql' 자동 실행 / 'self' 직접 채점 / 'ddl' create table 구조 비교
+// check: 사용자 SQL 뒤에 붙여 실행할 확인 쿼리 (없으면 마지막 결과를 비교)
+const BANK = [];
+const P = (o) => BANK.push(o);
+
+// ---------- 조인·부질의·셀프조인·순번 ----------
+P({id:'w11-1', unit:'조인·부질의·순번', src:'수업 실습', title:'3번 부서 사원 뷰 정의', type:'sql', data:'company', table:T_COMPANY,
+ q:'employee 릴레이션에 대해서 3번 부서에 근무하는 사원들의 사원번호, 사원이름, 직책, 부서번호로 이루어진 뷰를 정의하고, 뷰를 검색하시오.',
+ ans:`create view emp_dno3 (사원번호, 사원이름, 직책, 부서번호) as
+select empno, empname, title, dno
+from   employee
+where  dno = 3;
+
+select * from emp_dno3;`,
+ point:'뷰 이름 뒤 괄호에 열 이름을 주면 결과 머리글이 그 이름이 된다. 칸 이름은 문제에 준 그대로(empno, empname…).'});
+P({id:'w11-2', unit:'조인·부질의·순번', src:'수업 실습', title:'뷰 수정 (alter view)', type:'sql', data:'company', table:T_COMPANY,
+ setup:`create view emp_dno3 (사원번호, 사원이름, 직책, 부서번호) as select empno, empname, title, dno from employee where dno = 3;`,
+ q:'앞에서 만든 뷰 emp_dno3(3번 부서 사원의 사원번호, 사원이름, 직책, 부서번호)을 사원번호, 사원이름, 부서번호, 봉급을 가져오는 뷰로 수정하고 검색하시오.',
+ ans:`alter view emp_dno3 (사원번호, 사원이름, 부서번호, 봉급) as
+select empno, empname, dno, salary
+from   employee
+where  dno = 3;
+
+select * from emp_dno3;`,
+ point:'뷰 수정은 alter view. 3번 부서 조건(where dno = 3)은 그대로 둔다.'});
+P({id:'w11-3', unit:'조인·부질의·순번', src:'수업 실습', title:'이씨 성 사원의 이름·직급·부서명', type:'sql', data:'company', table:T_COMPANY,
+ q:'이씨 성을 가진 사원들의 이름, 직급, 소속부서명을 검색하시오.',
+ ans:`select e.empname as 이름, e.title as 직급, d.deptname as 소속부서명
+from   employee e join department d on e.dno = d.deptno
+where  e.empname like '이%';`,
+ point:'성으로 찾기는 like \'이%\'. 부서명은 department에 있으니 조인 조건 e.dno = d.deptno가 필요하다.'});
+P({id:'w11-4', unit:'조인·부질의·순번', src:'수업 실습', title:'기획부서 사원 뷰', type:'sql', data:'company', table:T_COMPANY,
+ q:'기획부서에 근무하는 사원의 이름, 직책, 부서명, 봉급을 가져오는 뷰를 작성하고 검색하시오.',
+ ans:`create view emp_planning (이름, 직책, 부서명, 봉급) as
+select e.empname, e.title, d.deptname, e.salary
+from   employee e join department d on e.dno = d.deptno
+where  d.deptname = '기획';
+
+select * from emp_planning;`,
+ point:'기획은 부서번호가 아니라 부서명 조건(d.deptname = \'기획\')으로 거른다.'});
+P({id:'w11-5', unit:'조인·부질의·순번', src:'수업 실습', title:'부서명별 평균 급여 뷰', type:'sql', data:'company', table:T_COMPANY,
+ q:'부서명별 급여의 평균을 검색하는 뷰를 작성하고 검색하시오.',
+ ans:`create view dept_avg_sal (부서명, 평균급여) as
+select d.deptname, avg(e.salary)
+from   employee e join department d on e.dno = d.deptno
+group by d.deptname;
+
+select * from dept_avg_sal;`,
+ point:'"~별 평균"은 group by. 사원이 없는 총무는 일반 조인에서 빠진다.'});
+P({id:'w11-6', unit:'조인·부질의·순번', src:'수업 실습', title:'직원이 없는 부서 뷰', type:'sql', data:'company', table:T_COMPANY,
+ q:'소속된 직원이 하나도 없는 부서를 검색하는 뷰를 작성하고 검색하시오.',
+ ans:`create view dept_no_emp as
+select d.deptno, d.deptname, d.floor
+from   department d
+where  not exists (select * from employee e where e.dno = d.deptno);
+
+select * from dept_no_emp;`,
+ point:'not exists 안의 e.dno = d.deptno가 바깥 부서를 가리키는 상관 부질의다. not in (select dno from employee)로도 된다.'});
+P({id:'w11-7', unit:'조인·부질의·순번', src:'수업 실습', title:'같은 부서에서 봉급 많은 순', type:'sql', ordered:true, data:'company', table:T_COMPANY,
+ q:'모든 사원에 대해 같은 부서끼리 묶어, 부서 안에서는 봉급을 많이 받는 순으로 부서번호, 부서명, 이름, 직급, 봉급을 검색하시오.',
+ ans:`select e.dno, d.deptname, e.empname, e.title, e.salary
+from   employee e join department d on e.dno = d.deptno
+order by e.dno asc, e.salary desc;`,
+ point:'정렬 기준 두 개: 부서번호 먼저, 같은 부서 안에서 봉급 desc.'});
+P({id:'w11-8', unit:'조인·부질의·순번', src:'수업 실습', title:'부서명별 합계·평균 뷰 + 평균 조건', type:'sql', data:'company', table:T_COMPANY,
+ q:'부서명별로 봉급의 합계와 평균을 검색하는 뷰를 작성하고, 봉급의 평균이 3,000,000원 이상인 부서만 검색하시오.',
+ ans:`create view dept_sum_avg (부서명, 봉급합계, 봉급평균) as
+select d.deptname, sum(e.salary), avg(e.salary)
+from   employee e join department d on e.dno = d.deptno
+group by d.deptname;
+
+select * from dept_sum_avg where 봉급평균 >= 3000000;`,
+ point:'뷰 안에서 이미 묶었으니 바깥에서는 where로 거른다(뷰의 열 이름 봉급평균을 쓴다).'});
+P({id:'w11-9', unit:'조인·부질의·순번', src:'수업 실습 · 2023 기출', title:'사원이름, 직속상사이름 뷰 (셀프 조인)', type:'sql', data:'company', table:T_COMPANY,
+ q:'사원의 이름과 그 사원의 직속상사 이름을 검색하는 뷰를 작성하시오. (사원이름, 직속상사이름으로 출력. 이성래는 상사가 없어 나오지 않는다)',
+ ans:`create view emp_manager (사원이름, 직속상사이름) as
+select e.empname, m.empname
+from   employee e join employee m on e.manager = m.empno;
+
+select * from emp_manager;`,
+ point:'같은 표를 두 번(e = 사원, m = 상사). 조건은 e.manager = m.empno — manager에는 이름이 아니라 사번이 있다(진단 때 e.manager = e2.empname으로 틀림).'});
+P({id:'w11-10', unit:'조인·부질의·순번', src:'수업 실습 · 2024 기출', title:'부서 기준 외부조인 뷰 → 총무 NULL', type:'sql', data:'company', table:T_COMPANY,
+ q:'부서 테이블을 기준으로 소속된 사원이 없다 하더라도 모두 나오고, 소속된 사원이 없으면 사원 이름이 null로 채워지는 뷰를 작성하고, 뷰를 검색하여 다음과 같이 출력하시오.<br>부서명 | 사원명 → 총무 | NULL',
+ ans:`create view dept_emp_all (부서명, 사원명) as
+select d.deptname, e.empname
+from   department d left outer join employee e on d.deptno = e.dno;
+
+select 부서명, 사원명 from dept_emp_all where 사원명 is null;`,
+ point:'left outer join은 짝 없는 부서의 사원 칸을 알아서 NULL로 채운다(ifnull·nullif 필요 없음). NULL은 = null이 아니라 is null.'});
+P({id:'w11-11', unit:'조인·부질의·순번', src:'수업 실습 · 2024 기출', title:'자기 부서 평균보다 많이 받는 사원 + 번호(@seq)', type:'self', data:'company', table:T_COMPANY,
+ q:'자신이 속한 부서의 사원들의 평균 급여보다 많은 급여를 받는 사원들에 대해 이름, 부서이름, 급여를 앞에 번호를 붙여 검색하시오.<br>(번호, empname, deptname, salary) → 1 이수민 개발 / 2 박영권 영업 / 3 이성래 기획',
+ ans:`set @seq := 0;
+
+select (@seq := @seq + 1) as 번호,
+       e.empname, d.deptname, e.salary
+from   employee e join department d on e.dno = d.deptno
+where  e.salary > (select avg(e2.salary)
+                   from   employee e2
+                   where  e2.dno = e.dno);`,
+ point:'대입은 := (=는 비교라서 번호가 안 붙는다). set 줄 끝 ;. 부질의 괄호는 select 앞에서 연다. 상관 조건 e2.dno = e.dno. "비싼/많은"은 >.'});
+P({id:'w11-12', unit:'조인·부질의·순번', src:'수업 실습', title:'김상원과 같은 직급 (성은 *)', type:'sql', data:'company', table:T_COMPANY,
+ q:'김상원과 같은 직급을 가진 사원의 이름, 직위, 부서명을 검색하시오. 이름의 성은 *로 나타내시오. (김상원 본인도 포함)',
+ ans:`select concat('*', substr(e.empname, 2)) as 이름,
+       e.title    as 직위,
+       d.deptname as 부서명
+from   employee e join department d on e.dno = d.deptno
+where  e.title in (select title from employee where empname = '김상원');`,
+ point:'부질의와 비교할 땐 in이 언제나 안전(김상원이 두 명이면 =는 1242 오류). substr(값, 2)는 2번째 글자부터 끝까지.'});
+P({id:'w11-13', unit:'뷰·인덱스', src:'수업 실습 · 2024 기출', title:'인덱스 정의와 삭제', type:'self', data:'company', table:T_COMPANY,
+ q:'department 테이블에서 부서명으로 검색하기 쉽게 인덱스를 정의하고, 그 인덱스를 삭제하시오.',
+ ans:`create index idx_deptname on department (deptname);
+show index from department;
+
+drop index idx_deptname on department;`,
+ point:'만들 때도 지울 때도 on 테이블(진단 때 to·from으로 틀림). MySQL은 drop index 이름만으로는 안 되고 on 테이블까지 써야 한다.'});
+P({id:'k24-1', unit:'조인·부질의·순번', src:'2024 기출', title:'김창섭과 같은 직급, 성은 * + 부서이름', type:'sql', data:'company', table:T_COMPANY,
+ q:'김창섭 사원과 같은 직급인 사원들의 이름·부서이름을 검색하되, 사원 이름 중 성은 *로 표시하여 다음과 같이 나타내라.<br>이름 | deptname → *창섭 | 기획',
+ ans:`select lpad(right(e.empname, 2), 3, '*') as 이름, d.deptname
+from   employee e, department d
+where  e.dno = d.deptno
+  and  e.title in (select title from employee where empname = '김창섭');`,
+ point:'pad만 쓰라면 lpad(right(이름,2),3,\'*\'), concat이면 concat(\'*\', substr(이름,2)). 부질의 from은 표 이름 employee(진단 때 empno로 씀), 칸은 empname(name 아님).'});
+P({id:'k24-2', unit:'조인·부질의·순번', src:'2024 기출', title:'조민희의 직속상사 이름·직급', type:'sql', data:'company', table:T_COMPANY,
+ q:'조민희 사원의 사원이름과 직속상사 이름, 직속상사 직급을 검색해 다음과 같이 나타내라.<br>사원이름 | 직속상사이름 | 직속상사 → 조민희 | 이성래 | 이사',
+ ans:`select a.empname as 사원이름, b.empname as 직속상사이름, b.title as 직속상사
+from   employee a, employee b
+where  a.manager = b.empno and a.empname = '조민희';`,
+ point:'title은 a·b 둘 다 있어서 b.title로 소속을 붙여야 한다(안 붙이면 1052).'});
+P({id:'k23-7', unit:'조인·부질의·순번', src:'2023 기출', title:'김창섭과 같은 직급인 사람의 직속상사 이름', type:'sql', data:'company', table:T_COMPANY,
+ q:'김창섭과 같은 직급인 사원들의 이름과 그 사원의 직속상사 이름을 검색하시오.',
+ ans:`select e.empname as 사원이름, m.empname as 직속상사이름
+from   employee e, employee m
+where  e.manager = m.empno
+  and  e.title in (select title from employee where empname = '김창섭');`,
+ point:'셀프 조인 + in 부질의. 김창섭은 대리, 대리는 김창섭 한 명 → 김창섭 | 조민희.'});
+P({id:'up-1', unit:'조인·부질의·순번', src:'상향판', title:'상사 이름과 상사의 부서명 (상사 없는 사람도)', type:'sql', data:'company', table:T_COMPANY,
+ q:'모든 사원의 이름, 직속상사 이름, 직속상사가 속한 부서명을 검색하시오. 직속상사가 없는 사원도 나와야 한다.',
+ ans:`select e.empname as 사원이름, m.empname as 직속상사이름, d.deptname as 상사부서
+from   employee e left outer join employee m on e.manager = m.empno
+              left outer join department d on m.dno = d.deptno;`,
+ point:'"없는 사람도 나오게" = left outer join. 두 번째 조인도 left여야 한다(중간에 일반 join이 끼면 거기서 이성래가 잘린다). 상사 부서는 m.dno로 잇는다.'});
+P({id:'up-2', unit:'조인·부질의·순번', src:'상향판', title:'자기 부서 최고 봉급 사원', type:'sql', data:'company', table:T_COMPANY,
+ q:'자기 부서에서 봉급을 가장 많이 받는 사원의 이름, 부서명, 봉급을 검색하시오.',
+ ans:`select e.empname, d.deptname, e.salary
+from   employee e, department d
+where  e.dno = d.deptno
+  and  e.salary = (select max(e2.salary) from employee e2 where e2.dno = e.dno);`,
+ point:'"부서별 최고 봉급(얼마)"은 group by지만 "최고 봉급 받는 사람(누구)"은 상관 부질의.'});
+P({id:'kill-1', unit:'조인·부질의·순번', src:'킬러', title:'이성래 부하 중 자기 부서 평균 이상 (마스킹·셀프조인·상관부질의)', type:'sql', data:'company', table:T_COMPANY,
+ q:'직속상사가 이성래인 사원 가운데, 자기 부서 평균 봉급 이상을 받는 사원의 이름(성은 *로, concat 사용), 부서명, 봉급을 검색하시오.',
+ ans:`select concat('*', substr(e.empname, 2)) as 이름, d.deptname, e.salary
+from   employee e, employee m, department d
+where  e.manager = m.empno
+  and  e.dno = d.deptno
+  and  m.empname = '이성래'
+  and  e.salary >= (select avg(e2.salary) from employee e2 where e2.dno = e.dno);`,
+ point:'표 3개(사원 e, 상사 m, 부서 d) → 조인 조건 2개 + 검색 조건 2개. 교수 "내장함수 조인이랑 부질의 결합해서 낼거야". 결과: *영권 영업, *수민 개발.'});
+
+// ---------- 내장함수·마스킹 ----------
+P({id:'f-1', unit:'내장함수·마스킹·날짜', src:'2023 기출 · 수업', title:'성만 남기고 * / 전화 뒤 4자리 *', type:'sql', data:'cust', table:T_CUST,
+ q:'고객의 이름은 성만 남기고 나머지를 *로(예: 박**), 전화번호는 뒤 4자리를 *로(예: 000-5000-****) 나타내시오. 전화번호가 없는 고객은 제외한다.',
+ ans:`select rpad(left(name, 1), 3, '*') as 이름,
+       rpad(left(phone, 9), 13, '*') as 전화번호
+from   customer
+where  phone is not null;`,
+ point:'2023 기출 6번 그대로의 패턴. 000-5000-0001은 13글자 → 앞 9글자 남기고 13까지 *로 채운다.'});
+P({id:'f-2', unit:'내장함수·마스킹·날짜', src:'수업 · 상향판', title:'replace만으로 가운데 글자 *', type:'sql', data:'company', table:T_COMPANY,
+ q:'기획부서 사원의 이름을 가운데 글자만 *로 바꿔(예: 조*희) 부서명과 함께 검색하시오. 단, 마스킹은 replace 함수만 사용하시오.',
+ ans:`select replace(e.empname, substr(e.empname, 2, 1), '*') as 이름, d.deptname
+from   employee e, department d
+where  e.dno = d.deptno and d.deptname = '기획';`,
+ point:'교수 "replace 말고 pad 하세요 / pad 말고 replace로" 지정형. replace 함정: 같은 글자가 다른 데도 있으면 거기도 바뀐다(김김수 → **수).'});
+P({id:'f-3', unit:'내장함수·마스킹·날짜', src:'에쁠받기 · 수업', title:'성씨별 인원 수', type:'sql', data:'company', table:T_COMPANY,
+ q:'사원 테이블에서 성씨별 인원 수를 (성, 인원)으로 검색하시오.',
+ ans:`select left(empname, 1) as 성, count(*) as 인원
+from   employee
+group by left(empname, 1);`,
+ point:'group by에도 같은 식 left(empname, 1)을 쓴다.'});
+P({id:'f-4', unit:'내장함수·마스킹·날짜', src:'에쁠받기 · 상향판', title:'전화 없으면 전번없음, 있으면 뒤 4자리 *', type:'sql', data:'cust', table:T_CUST,
+ q:'모든 고객의 이름과 전화번호를 검색하시오. 전화번호가 있으면 뒤 4자리를 *로, 없으면 \'전번없음\'으로 나타내시오.',
+ ans:`select name, ifnull(rpad(left(phone, 9), 13, '*'), '전번없음') as 전화번호
+from   customer;`,
+ point:'NULL에 함수를 써도 NULL → 바깥에서 ifnull로 바꾼다. ifnull은 NULL을 다른 값으로, nullif는 같으면 NULL로.'});
+P({id:'f-5', unit:'내장함수·마스킹·날짜', src:'2024 · 2023 기출', title:'현재 날짜의 한 달 뒤', type:'self',
+ q:'시스템 상의 현재 날짜에 한 달 뒤 날짜를 검색하는 쿼리를 작성하시오.',
+ ans:`select adddate(sysdate(), interval 1 month);`,
+ point:'adddate(날짜, interval 숫자 단위). 단위는 day·month·year. 진단 때 함수를 기억 못 함. 실기 때 adddate(odate, interval 7 day) 모양.'});
+P({id:'f-6', unit:'내장함수·마스킹·날짜', src:'에쁠받기', title:'현재 날짜와 한 달 뒤를 0000/00/00 형식으로', type:'self',
+ q:'현재 날짜와 시간, 그리고 한 달 뒤 날짜를 0000/00/00 형식으로 검색하시오. (예: 2024-12-13 12:02:42 | 2025/01/13)',
+ ans:`select sysdate(), date_format(adddate(sysdate(), interval 1 month), '%Y/%m/%d');`,
+ point:'date_format(날짜, \'%Y/%m/%d\'). Y는 대문자(4자리 연도), m·d는 소문자.'});
+P({id:'f-7', unit:'내장함수·마스킹·날짜', src:'오늘 푼 문제 C-3', title:'컴퓨터학과 학생 이름·전화 마스킹 (다중값 표 조인)', type:'sql', data:'school', table:T_SCHOOL,
+ q:'학과명이 \'컴퓨터\'인 학생의 이름과 전화번호를 검색하시오. 이름은 성만 남기고 나머지는 *(예: 김**), 전화번호는 뒤 4자리를 *(예: 010-1234-****)로 나타내시오.',
+ ans:`select rpad(left(s.이름, 1), 3, '*') as 이름,
+       rpad(left(p.전화번호, 9), 13, '*') as 전화번호
+from   학생 s, 학과 d, 전화번호 p
+where  s.학과번호 = d.학과번호
+  and  s.학번 = p.학번
+  and  d.학과명 = '컴퓨터';`,
+ point:'칸 이름은 문제에 준 그대로(name ✗ → 이름). from에는 쓰는 칸이 있는 표만(과목 ✗, 전화번호 ○). 표 3개 → 조인 조건 2개. 김철수는 번호가 2개라 두 줄.'});
+
+// ---------- 트리거 ----------
+P({id:'t24-9', unit:'트리거', src:'2024 기출', title:'입고되면 재고수량 증가 (insert)', type:'sql', data:'goods', table:T_GOODS,
+ q:'입고 테이블에 상품이 입고되면 상품 테이블의 재고수량이 변경되도록 하는 트리거를 작성하시오.<br>확인: insert into 입고 values (1, \'AAAA\', \'초코\', 10, \'롯데\'); → AAAA 재고 10 → 20',
+ check:`insert into 입고 values (1,'AAAA','초코',10,'롯데');
+select * from 상품;`,
+ ans:`delimiter //
+create trigger tri_in
+after insert on 입고 for each row
+begin
+    update 상품 set 재고수량 = 재고수량 + new.입고수량 where 상품번호 = new.상품번호;
+end //
+delimiter ;`,
+ point:'after insert on 입고(on 자리! into ✗). 고치는 쪽은 update 상품(on 없음). insert는 new만 있다. 줄 끝 ;.'});
+P({id:'t24-10', unit:'트리거', src:'2024 기출', title:'입고수량 변경되면 재고수량 변경 (update)', type:'sql', data:'goods', table:T_GOODS,
+ setup:`insert into 입고 values (1,'AAAA','초코',10,'롯데'); update 상품 set 재고수량 = 20 where 상품번호 = 'AAAA';`,
+ q:'입고 테이블의 입고수량이 변경되면 상품 테이블의 재고수량이 변경되도록 하는 트리거를 작성하시오.<br>확인: 입고 (1, AAAA, 초코, 10, 롯데)로 AAAA 재고가 20인 상태에서 입고수량을 15로 수정 → AAAA 재고 25',
+ check:`update 입고 set 입고수량 = 15 where 입고번호 = 1;
+select * from 상품;`,
+ ans:`delimiter //
+create trigger tri_up
+after update on 입고 for each row
+begin
+    update 상품 set 재고수량 = 재고수량 - old.입고수량 + new.입고수량 where 상품번호 = new.상품번호;
+end //
+delimiter ;`,
+ point:'옛 수량을 빼고 새 수량을 더한다(- old + new). 모범답안 재고수량-(old.입고수량-new.입고수량)과 같은 뜻.'});
+P({id:'t24-11', unit:'트리거', src:'2024 기출', title:'입고 삭제되면 재고수량 감소 (delete)', type:'sql', data:'goods', table:T_GOODS,
+ setup:`insert into 입고 values (1,'AAAA','초코',10,'롯데'); update 상품 set 재고수량 = 20 where 상품번호 = 'AAAA';`,
+ q:'입고 테이블의 상품이 삭제되면 상품 테이블의 재고수량이 변경되도록 하는 트리거를 작성하시오.<br>확인: AAAA 재고 20, 입고 (1, AAAA, 초코, 10, 롯데)를 삭제 → AAAA 재고 10',
+ check:`delete from 입고 where 입고번호 = 1;
+select * from 상품;`,
+ ans:`delimiter //
+create trigger tri_del
+after delete on 입고 for each row
+begin
+    update 상품 set 재고수량 = 재고수량 - old.입고수량 where 상품번호 = old.상품번호;
+end //
+delimiter ;`,
+ point:'delete는 old만 있다. where는 상품번호끼리(진단 때 old.입고수량과 비교해서 틀림).'});
+P({id:'tc-1', unit:'트리거', src:'수업 실습 11/17', title:'triaa insert → tribb insert', type:'sql', data:'tri', table:T_TRI,
+ q:'triaa에 한 줄이 삽입되면 tribb에도 같은 값이 삽입되는 트리거를 작성하시오.<br>확인: insert into triaa values (1, \'hong\'); → tribb (1, hong)',
+ check:`insert into triaa values (1,'hong'),(2,'kim');
+select * from tribb;`,
+ ans:`delimiter //
+create trigger tri_in
+after insert on triaa for each row
+begin
+    insert into tribb (id_1, name_1) values (new.id, new.name);
+end //
+delimiter ;`,
+ point:'delimiter ;의 ; 빠뜨리지 않기. delimiter는 줄 맨 앞(// delimiter ; 한 줄은 1064).'});
+P({id:'tc-2', unit:'트리거', src:'수업 실습 11/17', title:'triaa update → tribb update', type:'sql', data:'tri', table:T_TRI,
+ setup:`insert into triaa values (1,'hong'),(2,'kim'); insert into tribb values (1,'hong'),(2,'kim');`,
+ q:'triaa의 name이 수정되면 tribb에서 같은 id인 줄의 name_1도 수정되는 트리거를 작성하시오.<br>확인: update triaa set name = \'홍길동\' where id = 1; → tribb (1, 홍길동)',
+ check:`update triaa set name = '홍길동' where id = 1;
+select * from tribb;`,
+ ans:`delimiter //
+create trigger tri_up
+after update on triaa for each row
+begin
+    update tribb set name_1 = new.name where id_1 = new.id;
+end //
+delimiter ;`,
+ point:'set·where 왼쪽은 고치는 표(tribb)의 칸 → name_1, id_1. new.이 붙은 쪽은 감시하는 표(triaa)의 줄 → new.name, new.id. 12/4에 둘을 뒤바꿔 1054.'});
+P({id:'tc-3', unit:'트리거', src:'수업 실습 11/17', title:'triaa delete → tribb에서 그 줄만 delete', type:'sql', data:'tri', table:T_TRI,
+ setup:`insert into triaa values (1,'hong'),(2,'kim'),(3,'park'); insert into tribb values (1,'hong'),(2,'kim'),(3,'park');`,
+ q:'triaa에서 한 줄이 삭제되면 tribb에서도 그 줄만 삭제되도록 하는 트리거를 작성하시오. 트리거 안에서 where를 빼면 어떻게 되는지도 생각해 보시오.<br>확인: delete from triaa where id = 2; → tribb (1 hong) (3 park)',
+ check:`delete from triaa where id = 2;
+select * from tribb;`,
+ ans:`delimiter //
+create trigger tri_del
+after delete on triaa for each row
+begin
+    delete from tribb where id_1 = old.id;
+end //
+delimiter ;`,
+ point:'where를 빼면 tribb 전체가 지워진다(교수 "시험에 낼 거다"). delete는 old. 줄 끝 ;.'});
+P({id:'tc-4', unit:'트리거', src:'수업 실습 11/17', title:'주문 → 재고 줄이기 (ordertri)', type:'sql', data:'prod', table:T_PROD,
+ q:'주문 테이블(ordering)에 주문이 들어오면 상품 테이블(product)의 재고(account)가 주문 수량만큼 줄어들도록 하는 트리거를 작성하시오.<br>확인: insert into ordering (userid, prono, ordercount) values (\'hong\', 1, 10); → 사과 100 → 90',
+ check:`insert into ordering (userid, prono, ordercount) values ('hong', 1, 10);
+select * from product;`,
+ ans:`delimiter //
+create trigger ordertri
+after insert on ordering for each row
+begin
+    update product set account = account - new.ordercount where prono = new.prono;
+end //
+delimiter ;`,
+ point:'칸 이름 account(재고 ✗ → 1054). where는 = (prono - new.prono로 쓰면 오류 없이 귤 재고가 깎인다). new는 ordering 줄이라 new.account는 없다.'});
+P({id:'tc-5', unit:'트리거', src:'수업 실습 11/17', title:'재고 변경 → 배송 저장 (중첩 트리거 deltri)', type:'sql', data:'prod', table:T_PROD,
+ setup:`create trigger ordertri after insert on ordering for each row begin update product set account = account - new.ordercount where prono = new.prono; end;`,
+ q:'(주문 → 재고 줄이기 트리거 ordertri는 이미 있다) 상품 테이블의 재고가 변경되면, 배송 테이블에 그 상품번호와 줄어든 수량을 저장하는 트리거를 작성하시오.<br>확인: 사과를 10개, 5개 주문 → product 사과 85, deliver (1, 1, 10) (2, 1, 5)',
+ check:`insert into ordering (userid, prono, ordercount) values ('hong', 1, 10);
+insert into ordering (userid, prono, ordercount) values ('kim', 1, 5);
+select d.delno, d.prono, d.dcount, p.account from deliver d, product p where d.prono = p.prono;`,
+ ans:`delimiter //
+create trigger deltri
+after update on product for each row
+begin
+    insert into deliver (prono, dcount) values (new.prono, old.account - new.account);
+end //
+delimiter ;`,
+ point:'product 줄에는 주문 수량이 없다 → 줄어든 수량 = old.account - new.account. insert할 때 바로 값으로 넣는다(prono만 넣고 update로 더하면 NULL + 숫자 = NULL).'});
+P({id:'tu-1', unit:'트리거', src:'상향판 (2024 9~11 모양)', title:'판매 insert·update·delete 세 개', type:'sql', data:'book', table:T_BOOK,
+ q:'판매 테이블에 대해 다음 트리거 세 개를 작성하시오.<br>① 판매가 추가되면 도서 재고가 판매 수량만큼 줄어든다.<br>② 판매 수량이 변경되면 도서 재고가 변경된 수량에 맞게 바뀐다.<br>③ 판매가 삭제되면 도서 재고가 되돌아온다.<br>확인: B001 3권 판매 → 7, 수량 5로 수정 → 5, 판매 삭제 → 10',
+ check:`insert into 판매 values (1,'B001',3);
+update 판매 set 수량 = 5 where 판매번호 = 1;
+delete from 판매 where 판매번호 = 1;
+insert into 판매 values (2,'B002',4);
+select * from 도서;`,
+ ans:`delimiter //
+create trigger t_ins after insert on 판매 for each row
+begin
+    update 도서 set 재고 = 재고 - new.수량 where 도서번호 = new.도서번호;
+end //
+create trigger t_upd after update on 판매 for each row
+begin
+    update 도서 set 재고 = 재고 + old.수량 - new.수량 where 도서번호 = new.도서번호;
+end //
+create trigger t_del after delete on 판매 for each row
+begin
+    update 도서 set 재고 = 재고 + old.수량 where 도서번호 = old.도서번호;
+end //
+delimiter ;`,
+ point:'판매는 입고와 부호가 반대. 재고 숫자를 바꾸는 건 세 경우 모두 update(delete를 insert로 쓰면 1364로 delete까지 취소). update만 하면 7+3-5 = 5.'});
+P({id:'tu-2', unit:'트리거', src:'상향판 (11/17 슬라이드 예제)', title:'삭제 전에 백업하고 재고 되돌리기 (before, 두 문장)', type:'sql', data:'book', table:T_BOOK,
+ setup:`create table 판매백업 (판매번호 int, 도서번호 varchar(10), 수량 int, 삭제일 datetime);
+insert into 판매 values (1,'B001',3); update 도서 set 재고 = 7 where 도서번호 = 'B001';`,
+ q:'판매백업(판매번호, 도서번호, 수량, 삭제일) 테이블이 있다. 판매 기록이 삭제되기 전에 판매백업에 그 기록을 옮겨 두고, 도서 재고를 되돌리는 트리거를 작성하시오.<br>확인: 판매 (1, B001, 3), B001 재고 7 → 삭제 → 판매백업에 1줄, B001 재고 10',
+ check:`delete from 판매 where 판매번호 = 1;
+select b.판매번호, b.도서번호, b.수량, d.재고 from 판매백업 b, 도서 d where b.도서번호 = d.도서번호;`,
+ ans:`delimiter //
+create trigger t_bk
+before delete on 판매 for each row
+begin
+    insert into 판매백업 values (old.판매번호, old.도서번호, old.수량, now());
+    update 도서 set 재고 = 재고 + old.수량 where 도서번호 = old.도서번호;
+end //
+delimiter ;`,
+ point:'"삭제되기 전에" → before. begin 안 두 문장 모두 끝에 ;. 기록을 새로 남기면 insert, 숫자를 바꾸면 update. now()와 sysdate() 둘 다 된다. 우선순위는 실습 트리거보다 낮다.'});
+P({id:'tk-1', unit:'트리거', src:'킬러', title:'주문 취소 → 재고 되돌리기 + 취소기록 남기기', type:'sql',
+ data:'killtri', table:`<p><b>상품</b>(상품번호, 상품명, 재고): (A, 볼펜, 7) (B, 노트, 20)</p><p><b>주문</b>(주문번호, 상품번호, 수량): (1, A, 3)</p><p><b>취소기록</b>(주문번호, 상품번호, 수량): 비어 있음</p>`,
+ q:'주문이 삭제(취소)되면 상품 재고를 주문 수량만큼 되돌리고, 취소기록 테이블에 그 주문을 남기는 트리거를 작성하시오.<br>확인: 주문 1번 삭제 → A 재고 10, 취소기록 (1, A, 3)',
+ check:`delete from 주문 where 주문번호 = 1;
+select p.상품번호, p.재고, c.주문번호, c.수량 from 상품 p left outer join 취소기록 c on p.상품번호 = c.상품번호;`,
+ ans:`delimiter //
+create trigger t_cancel
+after delete on 주문 for each row
+begin
+    update 상품 set 재고 = 재고 + old.수량 where 상품번호 = old.상품번호;
+    insert into 취소기록 values (old.주문번호, old.상품번호, old.수량);
+end //
+delimiter ;`,
+ point:'한 트리거에 두 문장(교수 "처음 보는 이름의 테이블 · 한 트리거에 두 문장"). delete는 old만.'});
+D.killtri = `create table 상품 (상품번호 char(1) primary key, 상품명 varchar(10), 재고 int);
+create table 주문 (주문번호 int primary key, 상품번호 char(1), 수량 int);
+create table 취소기록 (주문번호 int, 상품번호 char(1), 수량 int);
+insert into 상품 values ('A','볼펜',7),('B','노트',20);
+insert into 주문 values (1,'A',3);`;
+P({id:'ts-1', unit:'트리거', src:'수업 메모 11/17 · 10주차', title:'트리거 서술', type:'self',
+ q:'트리거의 정의를 쓰고, before와 after의 차이, insert·update·delete에서 old와 new 중 무엇을 쓸 수 있는지, 뷰와의 차이, 프로시저와의 차이를 서술하시오.',
+ ans:`정의: 테이블에 삽입·수정·삭제가 일어나면 자동으로 실행되는 동작(SQL 묶음). 한번 설정해 두면 그 테이블을 항상 감시한다.
+before / after: 감시하는 사건이 일어나기 전에 실행 / 일어난 뒤에 실행.
+old · new:
+  insert → new만 (새로 들어온 줄)
+  delete → old만 (지워진 줄)
+  update → 둘 다 (old = 고치기 전, new = 고친 뒤)
+뷰와 차이: 트리거는 다른 작업을 할 때(다른 표를 바꿈), 같은 작업은 뷰.
+프로시저와 차이: 프로시저는 call로 불러야 실행, 트리거는 사건이 생기면 자동 실행.
+기타: 트리거는 alter로 고칠 수 없다(drop 후 다시 create). 트리거는 루트가 아니면 못 만든다.`,
+ point:'교수 "트리거는 다른 작업을 할 때, 같은 작업은 뷰. 둘의 차이점도 알고 있어야 함". old/new 표는 진단 문제마다 쓰인다.'});
+
+// ---------- 프로시저 ----------
+const T_PERSON = `<p><b>person</b>(id, name, phone, address) : id가 기본키</p>`;
+P({id:'p-1', unit:'프로시저', src:'수업 실습 12/1 p_test01', title:'삽입 프로시저', type:'self', table:T_PERSON,
+ q:'id, 이름, 전화번호를 받아 person 테이블에 삽입하는 프로시저를 정의하고, (1, 홍길동, 010-1111-1234)로 호출하시오.',
+ ans:`delimiter //
+create procedure p_test01
+(
+    in inid int,
+    in inname char(20),
+    in inphone char(14)
+)
+begin
+    insert into person (id, name, phone) values (inid, inname, inphone);
+end //
+delimiter ;
+
+call p_test01(1, '홍길동', '010-1111-1234');`,
+ point:'매개변수마다 in(교수 "in 생략하면 안된다"). 매개변수 이름은 칸 이름과 다르게(inid). 교수 "delimiter는 안 써도" 되지만 써도 감점 없다.'});
+P({id:'p-2', unit:'프로시저', src:'수업 실습 12/1 p_test02', title:'변경 프로시저', type:'self', table:T_PERSON,
+ q:'id, 이름, 전화번호를 받아 그 id인 사람의 이름과 전화번호를 변경하는 프로시저를 정의하고 호출하시오.',
+ ans:`delimiter //
+create procedure p_test02
+(
+    in inid int,
+    in inname char(20),
+    in inphone char(14)
+)
+begin
+    update person set name = inname, phone = inphone where id = inid;
+end //
+delimiter ;
+
+call p_test02(1, '홍길동', '010-8888-1234');`,
+ point:'수업 메모의 innmae 같은 오타 주의. where id = inid가 없으면 전부 바뀐다.'});
+P({id:'p-3', unit:'프로시저', src:'수업 실습 12/1 p_test03', title:'삭제 프로시저', type:'self', table:T_PERSON,
+ q:'id를 받아 그 사람을 person에서 삭제하는 프로시저를 정의하고 호출하시오.',
+ ans:`delimiter //
+create procedure p_test03
+(
+    in inid int
+)
+begin
+    delete from person where id = inid;
+end //
+delimiter ;
+
+call p_test03(1);`,
+ point:'call 끝에도 ;.'});
+P({id:'p-4', unit:'프로시저', src:'수업 실습 12/1 p_test05 · 에쁠받기', title:'있으면 수정, 없으면 삽입', type:'self', table:T_PERSON,
+ q:'id, 이름, 전화번호를 받아, 같은 id가 이미 있으면 이름과 전화번호를 수정하고 없으면 삽입하는 프로시저를 정의하시오.',
+ ans:`delimiter //
+create procedure p_test05
+(
+    in inid int,
+    in inname char(20),
+    in inphone char(14)
+)
+begin
+    declare num int;
+    select count(*) into num from person where id = inid;
+    if (num = 0) then
+        insert into person (id, name, phone) values (inid, inname, inphone);
+    else
+        update person set name = inname, phone = inphone where id = inid;
+    end if;
+end //
+delimiter ;`,
+ point:'declare 변수 → select count(*) into 변수(as 사용 불가) → if (num = 0) then … else … end if; (== 아님). 수업 메모 "프로시저에서 한 문제 냈어".'});
+P({id:'p24-12', unit:'프로시저', src:'2024 기출', title:'상품번호가 있으면 재고 더하고, 없으면 삽입', type:'self', table:T_GOODS,
+ q:'상품번호가 이미 있으면 수정하고, 없으면 삽입하는 프로시저를 작성하시오. (수정은 원래 재고수량에 입력 재고수량을 더한다)',
+ ans:`delimiter //
+create procedure p_goods
+(
+    in in상품번호 char(4),
+    in in상품명 char(10),
+    in in재고수량 int
+)
+begin
+    declare count1 int;
+    select count(*) into count1 from 상품 where 상품번호 = in상품번호;
+    if (count1 = 0) then
+        insert into 상품 (상품번호, 상품명, 재고수량) values (in상품번호, in상품명, in재고수량);
+    else
+        update 상품 set 재고수량 = 재고수량 + in재고수량 where 상품번호 = in상품번호;
+    end if;
+end //
+delimiter ;`,
+ point:'2024 모범답은 덮어쓰지 않고 재고수량 + in재고수량(더하기). "수정"만 있으면 덮어써도 되고 "재고를 늘린다"가 있으면 더한다.'});
+P({id:'pk-1', unit:'프로시저', src:'킬러 (12/1 메모)', title:'이름·주소 일부로 검색 (like + and)', type:'self', table:T_PERSON,
+ q:'이름의 일부와 주소의 일부를 받아, 이름에 그 글자가 들어가고 주소에도 그 글자가 들어가는 사람을 모두 검색하는 프로시저를 정의하고, (\'길\', \'서울\')로 호출하시오.',
+ ans:`delimiter //
+create procedure p_search
+(
+    in inname char(20),
+    in inaddr char(40)
+)
+begin
+    select * from person
+    where name like concat('%', inname, '%')
+      and address like concat('%', inaddr, '%');
+end //
+delimiter ;
+
+call p_search('길', '서울');`,
+ point:'교수 "= 쓰면 안되겠지. like를 써야 해", "and로 매개변수 하나 이상". 매개변수를 패턴에 넣으려면 concat(\'%\', 값, \'%\'). \'%inname%\'처럼 따옴표 안에 쓰면 글자 inname을 찾는다.'});
+P({id:'pk-2', unit:'프로시저', src:'킬러 (12/1 메모)', title:'이름 일부 + 전화번호 없는 사람 검색 (is null)', type:'self', table:T_PERSON,
+ q:'이름의 일부를 받아, 이름에 그 글자가 들어가면서 전화번호가 없는 사람을 검색하는 프로시저를 정의하고 호출하시오.',
+ ans:`delimiter //
+create procedure p_nophone
+(
+    in inname char(20)
+)
+begin
+    select * from person
+    where name like concat('%', inname, '%')
+      and phone is null;
+end //
+delimiter ;
+
+call p_nophone('홍');`,
+ point:'교수 "널인 데이터 검색해라~ 이러면 잘 해야 해". NULL은 is null(= null이나 like로는 못 잡는다).'});
+P({id:'ps-1', unit:'프로시저', src:'수업 메모 12/1', title:'프로시저 서술', type:'self',
+ q:'프로시저의 정의와 장점 3가지를 쓰고, 트리거와의 차이를 서술하시오.',
+ ans:`정의: 자주 쓰는 SQL 문들을 이름을 붙여 저장해 두고, call로 불러 실행하는 것.
+장점: ① 최적화된 SQL을 저장해 두므로 빠르다 ② 네트워크 부하가 줄어든다(긴 SQL 대신 call 한 줄) ③ 여러 프로그램이 공유할 수 있다
+트리거와 차이: 프로시저는 우리가 call해야 실행, 트리거는 삽입·수정·삭제가 일어나면 자동 실행.`,
+ point:'12/1 메모: 최적화된 SQL 저장 · 네트워크 부하 감소 · 프로그램 간 공유. 결과 반환형 프로시저는 "안 할거다".'});
+
+// ---------- 설계 서술 ----------
+P({id:'d-1', unit:'설계 서술', src:'2024 기출 8번 · 2023 기출 11번', title:'설계 과정 5단계 + 논리적 설계 규칙 5', type:'self',
+ q:'데이터베이스 설계 과정과 논리적 설계 규칙을 서술하시오.',
+ ans:`<데이터베이스 설계 과정>
+1. 요구사항 분석
+2. 개념적 설계
+3. 논리적 설계
+4. 물리적 설계
+5. 구현
+
+<논리적 설계 규칙>
+1. 모든 개체는 릴레이션으로 변환한다
+2. 다대다(N:M) 관계는 릴레이션으로 변환한다
+3. 일대다(1:N) 관계는 외래키로 표현한다
+4. 일대일(1:1) 관계는 외래키로 표현한다
+5. 다중 값 속성은 릴레이션으로 변환한다`,
+ point:'12/4 첫 시도: 1단계 이름(요구사항 분석)과 5단계(구현)를 기억 못 함, 규칙 1(개체 → 릴레이션) 빠짐, 규칙 5를 "속성이 나뉘면"으로 씀 → 나뉘는 건 복합(칸으로 펼침), 표로 빼는 건 값이 여러 개인 다중값.'});
+P({id:'d-2', unit:'설계 서술', src:'에쁠받기 · 12/1 메모', title:'설계 단계별 결과물', type:'self',
+ q:'데이터베이스 설계 5단계 각각의 결과물을 쓰시오.',
+ ans:`1. 요구사항 분석 → 요구사항 명세서 (명사 → 개체, 동사 → 관계, 속성 찾기)
+2. 개념적 설계 → 개념적 스키마 (E-R 다이어그램)
+3. 논리적 설계 → 논리적 스키마 (릴레이션 스키마, pk·fk 표시)
+4. 물리적 설계 → 물리적 스키마 (저장 구조)
+5. 구현 → SQL 문(create table)을 작성해 DBMS에서 실행하여 데이터베이스 생성`,
+ point:'교수 "그 설계단계 표 다 외워보기". 핵심 단계는 1~3.'});
+P({id:'d-3', unit:'설계 서술', src:'2023 기출 12번 모양 · 상향판', title:'요구사항 글 → E-R 다이어그램 그리기', type:'self',
+ q:'다음 요구사항을 읽고 E-R 다이어그램을 그리시오(개체 네모, 속성 타원, 키 밑줄, 관계 마름모, 1·N·M 표시).<br>· 회원은 회원아이디로 구분하고 이름, 전화번호를 가진다. 전화번호는 여러 개일 수 있다.<br>· 상품은 상품번호로 구분하고 상품명, 단가를 가진다.<br>· 회원은 여러 상품을 주문할 수 있고, 한 상품은 여러 회원에게 주문될 수 있다. 주문할 때 주문번호, 수량, 주문일이 기록된다.<br>· 제조업체는 업체번호로 구분하고 업체명을 가진다. 한 업체는 여러 상품을 공급하고, 한 상품은 한 업체만 공급한다.',
+ ans:`개체: 회원(회원아이디 밑줄, 이름, 전화번호 = 이중 타원), 상품(상품번호 밑줄, 상품명, 단가), 제조업체(업체번호 밑줄, 업체명)
+관계: 회원 ─N─ <주문> ─M─ 상품, 주문의 속성: 주문번호, 수량, 주문일
+      제조업체 ─1─ <공급> ─N─ 상품
+
+릴레이션으로 바꾸면:
+회원(회원아이디(pk), 이름)
+전화번호(회원아이디(pk, fk), 전화번호(pk))
+제조업체(업체번호(pk), 업체명)
+상품(상품번호(pk), 상품명, 단가, 업체번호(fk))
+주문(주문번호(pk), 회원아이디(fk), 상품번호(fk), 수량, 주문일)`,
+ point:'"여러 개일 수 있다" → 이중 타원. 방향을 바꿔 두 번 묻기: 회원 하나에 상품 몇 개? 상품 하나에 회원 몇 명? 둘 다 여러 개 → N:M.'});
+
+// ---------- 뷰 서술 ----------
+P({id:'v-1', unit:'뷰·인덱스', src:'2023 기출 10번 · 에쁠받기', title:'뷰로 수정 안 되는 경우 3 + with check option', type:'self',
+ q:'뷰를 통해 데이터를 수정할 수 없는 경우 3가지를 쓰고, with check option이 무엇을 하는지 한 줄로 쓰시오.',
+ ans:`1. 기본키나 not null 속성을 포함하지 않은 뷰는 삽입할 수 없다
+2. 계산된 값이나 집계함수(sum, avg 등)를 쓰는 뷰는 수정할 수 없다
+3. 조인으로 만든 뷰는 수정할 수 없다
+
+with check option: 뷰의 where 조건에 맞지 않는 삽입·수정을 뷰를 통해 못 하게 막는다 (어기면 ERROR 1369).`,
+ point:'교수 "뷰 기말에 많이 나와". 에쁠받기 정리본의 check option 설명은 부정확했다 — 원본에 안 맞는 값이 쌓이지 않게 막는 것.'});
+P({id:'v-2', unit:'뷰·인덱스', src:'10주차 메모', title:'뷰의 장점과 특징', type:'self',
+ q:'뷰의 장점과 특징을 쓰시오.',
+ ans:`장점: 편리성(복잡한 조인을 한 줄로), 재사용성, 보안(필요한 열만 보여 줌), 독립성(원본 구조가 바뀌어도 뷰로 감쌈), 일관성
+특징: 원본 테이블에 따라 값이 바뀐다 / 기본키를 따로 정할 수 없다 / 독립적인 인덱스를 만들기 어렵다(인덱스는 원본에) / 삽입·삭제·갱신에 제약이 많다`,
+ point:'메모 원문: "장점 -> 편리 재사용 보안 독립 일관성", "특징 -> 원본에 따라 값이 변함 기본키불가 독립적인 인덱스 미생성 삽입삭제갱신연산에 많은 제약".'});
+P({id:'v-3', unit:'뷰·인덱스', src:'2024 기출 6번', title:'사원 이름 인덱스 정의·삭제', type:'self', table:T_COMPANY,
+ q:'사원 테이블에서 사원 이름으로 검색하기 쉽게 인덱스를 정의하고, 삭제하는 쿼리를 작성하시오.',
+ ans:`create index ix_empname on employee (empname);
+drop index ix_empname on employee;`,
+ point:'"사원 테이블" = employee, "사원 이름" = empname. 문제가 한글로 말해도 실제 이름으로. 교수 "인덱스 무시하지 마, 기말고사 내고 싶어용".'});
+
+// ---------- 관계대수 ----------
+P({id:'r-1', unit:'관계대수', src:'2024 기출 7번', title:'관계대수 빈칸 9개', type:'self',
+ q:'관계 데이터 모델에서 원하는 결과를 얻기 위해 어떤 데이터를 어떻게 찾는지에 대한 처리 절차를 명시하는 절차적인 언어는 ( ① )이고, 일반 집합연산에 사용되는 연산자는 ( ② ), ( ③ ), ( ④ ), ( ⑤ )가 있고, 순수 관계연산에 사용되는 연산자는 ( ⑥ ), ( ⑦ ), ( ⑧ ), ( ⑨ )가 있다.',
+ ans:`① 관계대수
+② 합집합 ∪  ③ 교집합 ∩  ④ 차집합 −  ⑤ 카티션 프로덕트 ×
+⑥ 셀렉션 σ  ⑦ 프로젝션 π  ⑧ 조인 ⋈  ⑨ 디비전 ÷`,
+ point:'올해 수업엔 없고 2023·2024 기출에만 있다 → 우선순위 맨 뒤. 기호까지 쓸 수 있게.'});
+P({id:'r-2', unit:'관계대수', src:'2024 기출 4번', title:'부서 기준 외부조인을 관계대수로', type:'self',
+ q:'select d.deptname, e.empname from department d left outer join employee e on d.deptno = e.dno; 를 관계대수로 나타내시오.',
+ ans:`Department ⟕(Department.deptno = Employee.dno) Employee
+(왼쪽 외부조인 기호 ⟕, 아래 첨자로 조인 조건)`,
+ point:'2024 모범답안은 일반 조인 기호 ⋈에 조건을 적었다. 왼쪽 표(Department)를 기준으로 남기는 외부조인이라 ⟕가 정확하다.'});
+
+// ---------- ER·스키마·create table ----------
+// er: 세로 사슬 [{e, a:[...]}, {r, c1, c2, a:[...]}, ...]  속성: '이름' | {n, k:키, m:다중값, s:[복합 조각]}
+const SCH_NOTE = '스키마 표기: 표이름(칸(pk), 칸(fk), …). 복합키는 두 칸 모두 pk.';
+P({id:'e24-13', unit:'ER·스키마', src:'2024 기출 13번', title:'차량 N:M 고객, 전화번호 다중값', type:'self',
+ er:[{e:'차량',a:[{n:'차량번호',k:1},'차량모델','차량색상']},{r:'대여',c1:'N',c2:'M',a:['대여일']},{e:'고객',a:[{n:'고객번호',k:1},'이름',{n:'전화번호',m:1}]}],
+ q:'다음 E-R 다이어그램을 릴레이션 스키마로 변환하라. pk와 fk를 표시하시오.',
+ ans:`차량(차량번호(pk), 차량모델, 차량색상)
+고객(고객번호(pk), 이름)
+대여(차량번호(pk, fk), 고객번호(pk, fk), 대여일)
+전화번호(고객번호(pk, fk), 전화번호(pk))`,
+ point:'N:M → 대여 표 새로, 양쪽 fk를 묶어 pk, 관계 속성 대여일도 여기. 이중 타원 → 전화번호 표, pk = (고객번호, 전화번호). fk 개수 = N:M 1×2 + 다중값 1 = 3.'});
+P({id:'eB-1', unit:'ER·스키마', src:'상향판 (2024 13번)', title:'공연장·공연·회원 스키마 (복합·다중값·1:N·N:M)', type:'self',
+ er:[{e:'공연장',a:[{n:'공연장번호',k:1},'공연장명',{n:'주소',s:['시','구','상세주소']}]},{r:'개최',c1:'1',c2:'N'},{e:'공연',a:[{n:'공연번호',k:1},'공연명','공연일']},{r:'예약',c1:'N',c2:'M',a:['예약일','좌석수']},{e:'회원',a:[{n:'회원번호',k:1},'이름',{n:'이메일',m:1}]}],
+ q:'다음 E-R 다이어그램을 릴레이션 스키마로 변환하고, 릴레이션마다 pk와 fk를 표시하시오.',
+ ans:`공연장(공연장번호(pk), 공연장명, 시, 구, 상세주소)
+공연(공연번호(pk), 공연명, 공연일, 공연장번호(fk))
+회원(회원번호(pk), 이름)
+예약(공연번호(pk, fk), 회원번호(pk, fk), 예약일, 좌석수)
+이메일(회원번호(pk, fk), 이메일(pk))`,
+ point:'복합 주소는 칸으로 펼친다(주소 표 ✗). 1:N 개최는 공연 표에 공연장번호 fk(개최 표 ✗). fk 4개 = 1:N 1 + N:M 2 + 다중값 1.'});
+P({id:'eB-2', unit:'ER·스키마', src:'상향판', title:'예약·이메일 create table (복합키)', type:'ddl',
+ data:'hallbase', table:`<p>이미 있는 표: 공연장(공연장번호, …), 공연(공연번호, 공연명, 공연일, 공연장번호), 회원(회원번호, 이름)</p>`,
+ q:'예약(공연번호, 회원번호, 예약일, 좌석수)과 이메일(회원번호, 이메일) 릴레이션을 create table로 작성하시오. pk와 fk를 모두 지정하시오. (예약 pk = 공연번호+회원번호, 이메일 pk = 회원번호+이메일)',
+ ans:`create table 예약 (
+    공연번호 int,
+    회원번호 int,
+    예약일   date,
+    좌석수   int,
+    primary key (공연번호, 회원번호),
+    foreign key (공연번호) references 공연(공연번호) on delete cascade on update cascade,
+    foreign key (회원번호) references 회원(회원번호) on delete cascade on update cascade
+);
+
+create table 이메일 (
+    회원번호 int,
+    이메일   varchar(50),
+    primary key (회원번호, 이메일),
+    foreign key (회원번호) references 회원(회원번호) on delete cascade on update cascade
+);`,
+ point:'복합키는 primary key (a, b) 한 줄(칸 옆 primary key를 두 번 쓰면 1068, 한 번만 쓰면 그 칸 혼자 pk → 공연 하나에 한 명만 예약). pk여도 fk 줄은 따로 쓴다. 날짜는 date.'});
+D.hallbase = `create table 공연장 (공연장번호 int primary key, 공연장명 varchar(20), 시 varchar(10), 구 varchar(10), 상세주소 varchar(30));
+create table 공연 (공연번호 int primary key, 공연명 varchar(20), 공연일 date, 공연장번호 int, foreign key (공연장번호) references 공연장(공연장번호));
+create table 회원 (회원번호 int primary key, 이름 varchar(10));`;
+P({id:'eB-3', unit:'ER·스키마', src:'상향판', title:'공연장명별 좌석수 합계 (예약 없어도 0)', type:'sql', data:'hall', table:T_HALL,
+ q:'공연장명별로 예약된 좌석수의 합계를 검색하시오. 단, 예약이 한 건도 없는 공연장도 나오게 하고, 합계는 NULL 대신 0으로 나오게 하시오.',
+ ans:`select 공.공연장명, ifnull(sum(예.좌석수), 0) as 좌석합계
+from   공연장 공 left outer join 공연 연 on 공.공연장번호 = 연.공연장번호
+              left outer join 예약 예 on 연.공연번호 = 예.공연번호
+group by 공.공연장명;`,
+ point:'left join은 두 번 다(두 번째만 일반 join이면 예약 없는 공연장이 빠진다). 짝 없으면 sum이 NULL → ifnull(…, 0).'});
+const ERP = [
+ ['ep-1','학과 1:N 학생',[{e:'학과',a:[{n:'학과번호',k:1},'학과명']},{r:'소속',c1:'1',c2:'N'},{e:'학생',a:[{n:'학번',k:1},'이름']}],
+  `학과(학과번호(pk), 학과명)
+학생(학번(pk), 이름, 학과번호(fk))`,'1:N → N쪽(학생)에 fk 칸 하나, 새 표 없음. 학생 한 명은 학과를 하나만 가지니까 칸이 넘치지 않는다. 복수전공이면 N:M이 되어 전공(학번(pk, fk), 학과번호(pk, fk)) 표가 생긴다.'],
+ ['ep-2','학생 N:M 과목 (관계 속성 성적)',[{e:'학생',a:[{n:'학번',k:1},'이름']},{r:'수강',c1:'N',c2:'M',a:['성적']},{e:'과목',a:[{n:'과목번호',k:1},'과목명']}],
+  `학생(학번(pk), 이름)
+수강(학번(pk, fk), 과목번호(pk, fk), 성적)
+과목(과목번호(pk), 과목명)`,'성적을 빠뜨리기 쉽다. N:M 관계 속성은 새 관계 표에. pk를 학번 하나로만 하면 학생이 과목을 하나밖에 못 듣는다(1062).'],
+ ['ep-3','회원 1:N 게시글 (관계 속성 작성일)',[{e:'회원',a:[{n:'아이디',k:1},'이름']},{r:'작성',c1:'1',c2:'N',a:['작성일']},{e:'게시글',a:[{n:'글번호',k:1},'제목']}],
+  `회원(아이디(pk), 이름)
+게시글(글번호(pk), 제목, 아이디(fk), 작성일)`,'1:N 관계 속성은 fk가 간 N쪽 표로(규칙 3-1). 관계 속성은 fk가 있는 표로 따라간다.'],
+ ['ep-4','사원: 복합 주소, 다중값 자격증',[{e:'사원',a:[{n:'사원번호',k:1},'이름',{n:'주소',s:['시','구','동']},{n:'자격증',m:1}]}],
+  `사원(사원번호(pk), 이름, 시, 구, 동)
+자격증(사원번호(pk, fk), 자격증(pk))`,'복합 = 칸을 옆으로 늘린다(조각 수가 정해짐). 다중값 = 표를 빼서 줄을 아래로 늘린다(한 칸에 adsp, sqld 두 개가 아니라 두 줄).'],
+ ['ep-5','사원 1:1 사물함',[{e:'사원',a:[{n:'사원번호',k:1},'이름']},{r:'배정',c1:'1',c2:'1'},{e:'사물함',a:[{n:'사물함번호',k:1},'위치']}],
+  `사원(사원번호(pk), 이름, 사물함번호(fk))
+사물함(사물함번호(pk), 위치)
+(사물함 쪽에 사원번호(fk)를 넣어도 정답)`,'1:1은 외래키로 표현 — 아무 한쪽 표에 상대 pk를 fk로. 수업 메모 "일대일도 외래키로 표현한다".'],
+ ['ep-6','고객 N:M 상품 (관계에 주문번호)',[{e:'고객',a:[{n:'고객번호',k:1},'이름']},{r:'주문',c1:'N',c2:'M',a:['주문번호','수량','주문일']},{e:'상품',a:[{n:'상품번호',k:1},'상품명']}],
+  `고객(고객번호(pk), 이름)
+주문(주문번호(pk), 고객번호(fk), 상품번호(fk), 수량, 주문일)
+상품(상품번호(pk), 상품명)`,'관계에 자기 번호(주문번호)가 있으면 그게 pk, 양쪽 번호는 fk만(12/1 수업 예시와 같은 모양). (고객번호, 상품번호)로 묶으면 같은 상품 재주문이 막힌다.'],
+ ['ep-7','감독 1:N 영화 N:M 배우, SNS 다중값',[{e:'감독',a:[{n:'감독번호',k:1},'이름']},{r:'연출',c1:'1',c2:'N'},{e:'영화',a:[{n:'영화번호',k:1},'제목']},{r:'출연',c1:'N',c2:'M',a:['배역']},{e:'배우',a:[{n:'배우번호',k:1},'이름',{n:'SNS계정',m:1}]}],
+  `감독(감독번호(pk), 이름)
+영화(영화번호(pk), 제목, 감독번호(fk))
+배우(배우번호(pk), 이름)
+출연(영화번호(pk, fk), 배우번호(pk, fk), 배역)
+SNS계정(배우번호(pk, fk), SNS계정(pk))
+create table 순서: 감독, 배우 → 영화 → 출연, SNS계정`,'fk 4개 = 1:N 1 + N:M 2 + 다중값 1. create table은 fk가 가리키는 표가 먼저(아니면 1824).'],
+];
+for (const [id,title,er,ans,point] of ERP) P({id, unit:'ER·스키마', src:'연습', title, type:'self', er, q:'다음 E-R 다이어그램을 릴레이션 스키마로 변환하고 pk와 fk를 표시하시오.', ans, point});
+const ER_C = [{e:'학과',a:[{n:'학과번호',k:1},'학과명',{n:'위치',s:['건물','호실']}]},{r:'소속',c1:'1',c2:'N'},{e:'학생',a:[{n:'학번',k:1},'이름',{n:'전화번호',m:1}]},{r:'수강',c1:'N',c2:'M',a:['성적']},{e:'과목',a:[{n:'과목번호',k:1},'과목명']}];
+P({id:'eC-1', unit:'ER·스키마', src:'상향판 (2024 13 + 2023 5·6)', title:'학과·학생·과목 스키마 + fk 개수', type:'self', er:ER_C,
+ q:'다음 E-R 다이어그램을 릴레이션 스키마로 변환하고 pk와 fk를 표시하시오. fk 개수가 셈법(1:N 수 + 1:1 수 + N:M 수×2 + 이중 타원 수)과 맞는지 확인하시오.',
+ ans:`학과(학과번호(pk), 학과명, 건물, 호실)
+학생(학번(pk), 이름, 학과번호(fk))
+전화번호(학번(pk, fk), 전화번호(pk))
+수강(학번(pk, fk), 과목번호(pk, fk), 성적)
+과목(과목번호(pk), 과목명)
+fk: 소속 1 + 수강 2 + 전화번호 1 = 4`,
+ point:'그림에서 한 번(마름모·이중 타원), 내 답에서 한 번(fk라고 쓴 곳) 세어 같으면 통과.'});
+P({id:'eC-2', unit:'ER·스키마', src:'상향판', title:'학과·학생·과목 create table (순서까지)', type:'ddl', data:'empty', er:ER_C,
+ q:'위 E-R 다이어그램의 릴레이션 5개를 만들 수 있는 순서대로 모두 create table로 작성하시오. pk와 fk를 모두 지정하시오.',
+ ans:`create table 학과 (
+    학과번호 int primary key,
+    학과명   varchar(20),
+    건물     varchar(20),
+    호실     varchar(20)
+);
+create table 과목 (
+    과목번호 int primary key,
+    과목명   varchar(20)
+);
+create table 학생 (
+    학번     varchar(20) primary key,
+    이름     varchar(20),
+    학과번호 int,
+    foreign key (학과번호) references 학과(학과번호) on delete cascade on update cascade
+);
+create table 전화번호 (
+    학번     varchar(20),
+    전화번호 varchar(20),
+    primary key (학번, 전화번호),
+    foreign key (학번) references 학생(학번) on delete cascade on update cascade
+);
+create table 수강 (
+    학번     varchar(20),
+    과목번호 int,
+    성적     int,
+    primary key (학번, 과목번호),
+    foreign key (학번) references 학생(학번) on delete cascade on update cascade,
+    foreign key (과목번호) references 과목(과목번호) on delete cascade on update cascade
+);`,
+ point:'자료형 빠뜨리지 않기(학과번호 primary key → 1064). 순서: 학과, 과목 → 학생 → 전화번호, 수강(과목을 맨 끝에 쓰면 1824). 이 앱의 자동 채점은 표·칸·pk·fk 구조만 비교하고, 순서와 자료형 누락은 잡지 못한다.'});
+D.empty = '';
+P({id:'eC-4', unit:'ER·스키마', src:'2023 기출 5번 모양', title:'과목명별 성적 합계·평균, 평균 80 이상', type:'sql', data:'school', table:T_SCHOOL,
+ q:'과목명별로 성적의 합계와 평균을 검색하되, 평균이 80 이상인 과목만 출력하시오.',
+ ans:`select 과목명, sum(성적), avg(성적)
+from   과목 g, 수강 k
+where  g.과목번호 = k.과목번호
+group by 과목명
+having avg(성적) >= 80;`,
+ point:'조인 조건 where를 빼면 과목마다 수강 4건이 다 붙어 합계가 둘 다 300이 된다. 집계 조건은 having.'});
+P({id:'k23-5', unit:'조인·부질의·순번', src:'2023 기출 5번', title:'상품명별 주문금액 합계·평균, 평균 1000 이상', type:'sql', data:'goods23',
+ table:`<p><b>goods</b>(pronum, proname): (1, 연필) (2, 지우개) (3, 공책)</p><p><b>ordering</b>(ordernum, pronum, orderprice): (1, 1, 500) (2, 1, 700) (3, 2, 1500) (4, 3, 2000) (5, 3, 800)</p>`,
+ q:'goods(pronum, proname), ordering(ordernum, pronum, orderprice)에서 상품명별로 주문금액 합계와 평균을 구하되, 평균이 1000원 이상인 상품만 출력하시오.',
+ ans:`select proname, sum(orderprice), avg(orderprice)
+from   goods g, ordering o
+where  g.pronum = o.pronum
+group by proname
+having avg(orderprice) >= 1000;`,
+ point:'2023 모범답 그대로. having avg(…) >= 1000 — 괄호는 함수만 닫는다.'});
+D.goods23 = `create table goods (pronum int primary key, proname varchar(10));
+create table ordering (ordernum int primary key, pronum int, orderprice int);
+insert into goods values (1,'연필'),(2,'지우개'),(3,'공책');
+insert into ordering values (1,1,500),(2,1,700),(3,2,1500),(4,3,2000),(5,3,800);`;
+// ===== 저장 =====
+const KEY='dbfinal-v1';
+let S={}; try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){S={}}
+S.p=S.p||{}; S.view=S.view||{tab:'list',unit:'전체',src:'전체',only:'전체'};
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const st=id=>S.p[id]||(S.p[id]={});
+const UNITS=['트리거','프로시저','ER·스키마','설계 서술','뷰·인덱스','내장함수·마스킹·날짜','조인·부질의·순번','관계대수'];
+const SRCS=['수업','2024','2023','상향판','킬러','연습'];
+const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const $=s=>document.querySelector(s);
+
+// ===== SQL 엔진 (sql.js, MySQL 흉내) =====
+let SQL=null;
+async function engine(){ if(SQL) return SQL; SQL=await initSqlJs({locateFile:f=>'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/'+f}); return SQL; }
+function newDb(){
+  const db=new SQL.Database();
+  const pad=(s,n,f,left)=>{ if(s===null||s===undefined) return null; s=String(s); n=Number(n); if(s.length>=n) return s.slice(0,n); let fill=''; while(fill.length<n-s.length) fill+=f; fill=fill.slice(0,n-s.length); return left?fill+s:s+fill; };
+  db.create_function('lpad',(s,n,f)=>pad(s,n,f,true));
+  db.create_function('rpad',(s,n,f)=>pad(s,n,f,false));
+  db.create_function('mleft',(s,n)=>s===null?null:String(s).slice(0,n));
+  db.create_function('mright',(s,n)=>s===null?null:(n<=0?'':String(s).slice(-n)));
+  db.create_function('now',()=>new Date().toISOString().slice(0,19).replace('T',' '));
+  db.create_function('sysdate',()=>new Date().toISOString().slice(0,19).replace('T',' '));
+  try{ db.create_function('concat',(...a)=>a.some(x=>x===null)?null:a.join('')); }catch(e){}
+  db.run('pragma foreign_keys = on;');
+  return db;
+}
+function toLite(sql){
+  let s=String(sql||'');
+  s=s.replace(/--[^\n]*/g,'');
+  s=s.replace(/^\s*delimiter\b.*$/gim,'');
+  s=s.replace(/\bend\s*;?\s*\/\/\s*(delimiter\s*;?)?/gi,'END;');
+  s=s.replace(/^\s*\/\/\s*$/gm,'');
+  s=s.replace(/^\s*(create\s+database|use)\b[^;]*;/gim,'');
+  s=s.replace(/^\s*set\s+foreign_key_checks[^;]*;/gim,'');
+  s=s.replace(/\bint\s+auto_increment\s+primary\s+key/gi,'integer primary key');
+  s=s.replace(/\bauto_increment\b/gi,'');
+  s=s.replace(/\balter\s+view\s+([^\s(]+)/gi,'drop view $1; create view $1');
+  s=s.replace(/\bdrop\s+index\s+([^\s;]+)\s+on\s+[^\s;]+/gi,'drop index $1');
+  s=s.replace(/\bshow\s+index\s+from\s+([^\s;]+)/gi,"select name from pragma_index_list('$1')");
+  s=s.replace(/\bleft\s*\(/gi,'mleft(').replace(/\bright\s*\(/gi,'mright(');
+  s=s.replace(/\bsubstring\s*\(/gi,'substr(');
+  s=s.replace(/\bsysdate\s*\(\s*\)/gi,'sysdate()');
+  return s;
+}
+function execAll(db,sql){ return db.exec(toLite(sql)); }
+function lastResult(r){ return r.length? r[r.length-1] : {columns:[],values:[]}; }
+function norm(v){ if(v===null||v===undefined) return 'NULL'; if(typeof v==='number') return (Math.round(v*1000)/1000).toString(); const n=Number(v); if(String(v).trim()!==''&&!isNaN(n)&&/^-?\d+(\.\d+)?$/.test(String(v).trim())) return (Math.round(n*1000)/1000).toString(); return String(v); }
+function rowsKey(res,ordered){ const rows=res.values.map(r=>r.map(norm).join('\u0001')); if(!ordered) rows.sort(); return rows.join('\u0002'); }
+const DDL_CHECK=`select m.name as 표, p.name as 칸, p.pk as pk순서 from sqlite_master m, pragma_table_info(m.name) p where m.type='table' order by 1,2;
+select m.name as 표, f."from" as fk칸, f."table" as 가리키는표, f."to" as 가리키는칸 from sqlite_master m, pragma_foreign_key_list(m.name) f where m.type='table' order by 1,2;`;
+async function runProblem(b,userSql){
+  await engine();
+  const pre=(D[b.data]||'')+'\n'+(b.setup||'');
+  const go=(sql)=>{ const db=newDb(); db.exec(pre); const before=b.type==='ddl'? new Set(db.exec("select name from sqlite_master where type='table'")[0]?.values.map(v=>v[0])||[]) : null;
+    const r=execAll(db,sql); let out;
+    if(b.type==='ddl'){ const lim=[...before]; let q=DDL_CHECK; if(lim.length){ const notin=lim.map(n=>`'${n}'`).join(','); q=q.replace(/where m.type='table'/g,`where m.type='table' and m.name not in (${notin})`);} const rr=db.exec(q); out=[rr[0]||{columns:['표','칸','pk순서'],values:[]}, rr[1]||{columns:['표','fk칸','가리키는표','가리키는칸'],values:[]}]; }
+    else if(b.check){ const rr=db.exec(toLite(b.check)); out=[lastResult(rr)]; }
+    else out=[lastResult(r)];
+    db.close(); return out; };
+  let mine, err=null; try{ mine=go(userSql); }catch(e){ err=e.message; }
+  let exp; try{ exp=go(b.ans); }catch(e){ exp=null; }
+  let ok=false; if(!err&&exp){ ok=mine.length===exp.length && mine.every((m,i)=>rowsKey(m,b.ordered)===rowsKey(exp[i],b.ordered) && (b.type==='ddl'|| m.columns.length===exp[i].columns.length)); }
+  return {mine,exp,err,ok};
+}
+function tableHtml(res){ if(!res) return ''; let h='<table><tr>'+res.columns.map(c=>`<th>${esc(c)}</th>`).join('')+'</tr>'; for(const r of res.values) h+='<tr>'+r.map(v=>`<td>${v===null?'NULL':esc(v)}</td>`).join('')+'</tr>'; if(!res.values.length) h+=`<tr><td colspan="${res.columns.length||1}" class="mut">결과 없음</td></tr>`; return h+'</table>'; }
+function errKo(m){ if(/no such column/i.test(m)) return '없는 칸 이름이에요 (MySQL 1054). '+m; if(/no such table/i.test(m)) return '없는 표 이름이에요 (MySQL 1146). '+m; if(/syntax error/i.test(m)) return '문법 오류예요 (MySQL 1064). 쉼표, ;, 괄호, 오타를 보세요. '+m; if(/UNIQUE constraint|PRIMARY KEY/i.test(m)) return 'pk가 겹쳤어요 (MySQL 1062). '+m; if(/FOREIGN KEY/i.test(m)) return 'fk가 가리키는 값이 없어요 (MySQL 1452). '+m; if(/ambiguous/i.test(m)) return '어느 표의 칸인지 붙여야 해요 (MySQL 1052). '+m; return m; }
+
+// ===== ER 그림 =====
+function erSvg(chain){
+  const W=420,CX=210; let y=10; const parts=[]; const lines=[]; const shapes=[];
+  const ov=(x,yy,a)=>{ const n=typeof a==='string'?a:a.n; const rx=Math.max(36,n.length*8+14),ry=16; let s=`<ellipse cx="${x}" cy="${yy}" rx="${rx}" ry="${ry}" class="ao"/>`; if(a.m) s+=`<ellipse cx="${x}" cy="${yy}" rx="${rx-5}" ry="${ry-5}" class="ao"/>`; s+=`<text x="${x}" y="${yy}" class="tx">${esc(n)}</text>`; if(a.k) s+=`<line x1="${x-n.length*6.5}" x2="${x+n.length*6.5}" y1="${yy+10}" y2="${yy+10}" class="ul"/>`; return s; };
+  let prevBottom=null, pendingCard=null;
+  for(const el of chain){
+    const attrs=el.a||[]; const left=[],right=[];
+    if(el.e){ attrs.forEach((a,i)=>(i%2===0?left:right).push(a)); } else { attrs.forEach(a=>right.push(a)); }
+    const hasSub=attrs.some(a=>a.s);
+    const sideN=Math.max(left.length,right.length,1);
+    const h=Math.max(el.e?50:70, sideN*40)+(hasSub?56:0);
+    const cy=y+ (hasSub? (h-56)/2 : h/2);
+    const top=el.e? cy-22 : cy-32, bot=el.e? cy+22 : cy+32;
+    if(prevBottom!==null){ lines.push(`<line x1="${CX}" y1="${prevBottom}" x2="${CX}" y2="${top}" class="rl"/>`); if(pendingCard) shapes.push(`<text x="${CX+12}" y="${(prevBottom+top)/2}" class="cd">${pendingCard}</text>`); }
+    const place=(arr,x)=>arr.forEach((a,i)=>{ const yy=cy+(i-(arr.length-1)/2)*40; lines.push(`<line x1="${CX}" y1="${cy}" x2="${x}" y2="${yy}" class="al"/>`); shapes.push(ov(x,yy,a)); if(a.s){ a.s.forEach((sn,j)=>{ const sx=x+(j-(a.s.length-1)/2)*78, sy=yy+56; lines.push(`<line x1="${x}" y1="${yy}" x2="${sx}" y2="${sy}" class="al"/>`); shapes.push(ov(sx,sy,sn)); }); } });
+    place(left,78); place(right, el.e?342:348);
+    if(el.e) shapes.push(`<rect x="${CX-55}" y="${cy-22}" width="110" height="44" rx="4" class="en"/><text x="${CX}" y="${cy}" class="tx b">${esc(el.e)}</text>`);
+    else shapes.push(`<polygon points="${CX},${cy-32} ${CX+58},${cy} ${CX},${cy+32} ${CX-58},${cy}" class="rh"/><text x="${CX}" y="${cy}" class="tx rt">${esc(el.r)}</text>`);
+    if(el.r){ if(prevBottom!==null && el.c1) shapes.push(`<text x="${CX+12}" y="${top-26}" class="cd">${el.c1}</text>`); pendingCard=el.c2; } else pendingCard=null;
+    prevBottom=bot; y+=h+44;
+  }
+  // 첫 카디널리티는 위 선 중간에 표시되므로 별도 처리 없음
+  const H=y-30;
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><style>.ao{fill:var(--bg);stroke:var(--mut);stroke-width:1.3}.en{fill:var(--card);stroke:var(--fg);stroke-width:1.6}.rh{fill:var(--bg);stroke:var(--acc);stroke-width:1.6}.tx{font:14px -apple-system,system-ui,sans-serif;fill:var(--fg);text-anchor:middle;dominant-baseline:central}.b{font-weight:600}.rt{fill:var(--acc);font-weight:600}.cd{font:600 13px system-ui;fill:var(--mid);dominant-baseline:central}.al{stroke:var(--mut);stroke-width:1.2}.rl{stroke:var(--fg);stroke-width:1.5}.ul{stroke:var(--fg);stroke-width:1.2}</style>${lines.join('')}${shapes.join('')}</svg>`;
+}
+const LEGEND='<div class="legend">네모 = 개체(표) · 타원 = 속성(칸) · 밑줄 = 키 · 두 겹 타원 = 다중값(표로 뺌) · 타원에 달린 타원 = 복합(칸으로 펼침) · 마름모 = 관계 · 선 옆 1, N, M = 몇 개와 이어지나</div>';
+
+// ===== 화면 =====
+const MARK={o:'○',m:'△',x:'✗'};
+function counts(list){ const c={o:0,m:0,x:0,n:0}; list.forEach(b=>{const k=st(b.id).mark; c[k||'n']++;}); return c; }
+function barHtml(c,total){ const w=k=>(c[k]/Math.max(total,1)*100).toFixed(1)+'%'; return `<div class="bar"><i style="width:${w('o')};background:var(--ok)"></i><i style="width:${w('m')};background:var(--mid)"></i><i style="width:${w('x')};background:var(--bad)"></i></div>`; }
+function srcMatch(b,s){ if(s==='전체') return true; return b.src.includes(s)|| (s==='수업'&&/수업|메모/.test(b.src)); }
+function filtered(){ const v=S.view; return BANK.filter(b=>(v.unit==='전체'||b.unit===v.unit)&&srcMatch(b,v.src)&&(v.only==='전체'||(v.only==='틀린 것'&&['m','x'].includes(st(b.id).mark))||(v.only==='안 푼 것'&&!st(b.id).mark))); }
+function header(){ const c=counts(BANK); return `<header><h1>데이터베이스 기말 연습</h1><div class="sub">12/8(화) 15:00 라이온스홀 105호 · 50분 · 전체 ${BANK.length}문제 · ○ ${c.o} △ ${c.m} ✗ ${c.x} · 안 풂 ${c.n}</div>${barHtml(c,BANK.length)}<div class="tabs">${[['list','문제'],['today','오늘 할 것'],['mock','모의고사'],['data','저장 옮기기']].map(([k,l])=>`<button class="${S.view.tab===k?'on':''}" onclick="go('${k}')">${l}</button>`).join('')}</div></header>`; }
+function go(tab){ S.view.tab=tab; S.view.open=null; save(); render(); window.scrollTo(0,0); }
+function chipsRow(name,opts){ return `<div class="tabs">${opts.map(o=>`<button class="${S.view[name]===o?'on':''}" onclick="setv('${name}','${o}')">${o}</button>`).join('')}</div>`; }
+function setv(k,v){ S.view[k]=v; save(); render(); }
+function itemHtml(b){ const m=st(b.id).mark; return `<div class="it" onclick="openP('${b.id}')"><div class="dot ${m||''}">${m?MARK[m]:''}</div><div class="t">${esc(b.title)}<div class="s"><span class="chip">${esc(b.unit)}</span><span class="chip">${esc(b.src)}</span>${b.type==='self'?'<span class="chip">직접 채점</span>':'<span class="chip">자동 채점</span>'}</div></div></div>`; }
+function listView(){ const L=filtered(); return chipsRow('unit',['전체',...UNITS])+chipsRow('src',['전체',...SRCS])+chipsRow('only',['전체','안 푼 것','틀린 것'])+`<div class="mut" style="margin-top:8px">${L.length}문제</div><div class="list">${L.map(itemHtml).join('')}</div>`; }
+function openP(id){ S.view.open=id; save(); render(); window.scrollTo(0,0); }
+function problemView(b, ctx){
+  const s=st(b.id);
+  let h=`<div class="row"><button onclick="back()">목록으로</button>${ctx||''}</div><h1>${esc(b.title)}</h1><div class="s"><span class="chip">${esc(b.unit)}</span><span class="chip">${esc(b.src)}</span></div>`;
+  h+=`<div class="q">${b.table||''}${b.er?`<div class="er">${erSvg(b.er)}</div>${LEGEND}`:''}<p><b>문제.</b> ${b.q}</p></div>`;
+  h+=`<textarea id="ans" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="여기에 답을 쓰세요. 쓰는 대로 저장돼요.">${esc(s.ans||'')}</textarea>`;
+  h+=`<div class="row">${b.type!=='self'?'<button class="pri" onclick="run()">실행해 보기</button>':''}<button onclick="show()">정답 보기</button></div><div id="out" class="res"></div>`;
+  h+=`<div id="key" class="box" style="display:${s.shown?'block':'none'}"><div class="mut">모범답안</div><pre>${esc(b.ans)}</pre><div class="mut">포인트</div><p>${esc(b.point)}</p><div class="mut">내 답과 비교해서 표시하세요</div><div class="row">${['o','m','x'].map(k=>`<button class="${s.mark===k?'on':''}" onclick="mark('${k}')">${MARK[k]} ${{o:'맞음',m:'반쯤',x:'틀림'}[k]}</button>`).join('')}</div>${nextBtn(b)}</div>`;
+  return h;
+}
+function nextBtn(b){ const L=S.view.tab==='mock'?mockList():filtered(); const i=L.findIndex(x=>x.id===b.id); const n=L[i+1]; return n?`<button onclick="openP('${n.id}')">다음 문제</button>`:''; }
+function back(){ S.view.open=null; save(); render(); }
+function cur(){ return BANK.find(b=>b.id===S.view.open); }
+function bindAns(){ const t=$('#ans'); if(!t) return; t.addEventListener('input',()=>{ st(S.view.open).ans=t.value; save(); }); }
+async function run(){ const b=cur(); const out=$('#out'); out.innerHTML='<p class="mut">실행 중…</p>'; try{ const r=await runProblem(b,$('#ans').value); let h=''; if(r.err) h+=`<div class="verdict x">오류: ${esc(errKo(r.err))}</div>`; else h+=`<div class="verdict ${r.ok?'o':'x'}">${r.ok?'결과가 모범답안과 같아요':'결과가 모범답안과 달라요'}</div>`; if(r.mine) h+='<div class="mut">내 결과</div>'+r.mine.map(tableHtml).join(''); if(!r.ok&&r.exp) h+='<div class="mut">기대 결과</div>'+r.exp.map(tableHtml).join(''); h+='<p class="mut">휴대폰 안에서 MySQL 흉내로 돌린 결과예요. 프로시저, @변수, 날짜 함수, create table 순서·자료형은 여기서 못 잡아요.</p>'; out.innerHTML=h; if(r.ok&&!st(b.id).mark){} }catch(e){ out.innerHTML=`<div class="verdict x">${esc(e.message)}</div>`; } }
+function show(){ const s=st(S.view.open); s.shown=true; save(); $('#key').style.display='block'; $('#key').scrollIntoView({behavior:'smooth'}); }
+function mark(k){ const s=st(S.view.open); s.mark=k; s.t=Date.now(); save(); render(); setTimeout(()=>{ const k2=$('#key'); k2&&k2.scrollIntoView(); },0); }
+// 오늘 할 것
+const PLAN=[
+ ['토 12/5', '금요일 남은 것: 판매 delete 다시 · 설계 5·5 · 트리거 서술 · 프로시저(수업 p_test → 2024 12 → 검색 상향)', b=>['트리거','설계 서술','프로시저'].includes(b.unit)],
+ ['일 12/6', 'ER → 스키마 · 함수 × 조인 × 부질의 · 뷰·인덱스 · company 확인학습 14', b=>['ER·스키마','내장함수·마스킹·날짜','조인·부질의·순번','뷰·인덱스'].includes(b.unit)],
+ ['월 12/7', '모의고사 2회(50분) → 틀린 것만 다시', b=>['m','x'].includes(st(b.id).mark)],
+ ['12/8 오전', '틀린 것만 · 서술 키워드 · 관계대수 빈칸', b=>['m','x'].includes(st(b.id).mark)||['설계 서술','관계대수'].includes(b.unit)],
+];
+function todayView(){ return PLAN.map(([d,txt,f])=>{ const L=BANK.filter(f); const c=counts(L); return `<div class="box"><h1>${d}</h1><p class="mut">${txt}</p>${barHtml(c,L.length)}<div class="mut">${L.length}문제 · ○ ${c.o} △ ${c.m} ✗ ${c.x} · 안 풂 ${c.n}</div><div class="list">${L.filter(b=>st(b.id).mark!=='o').slice(0,40).map(itemHtml).join('')}</div></div>`; }).join(''); }
+// 모의고사: 2024 13문제 틀
+const SLOTS=[['k24-1','w11-12','f-2','kill-1'],['k24-2','k23-7','up-1'],['w11-11','up-2'],['w11-10','eB-3'],['f-5','f-6'],['v-3','w11-13'],['r-1'],['d-1','d-2'],['t24-9','tc-4','tu-1'],['t24-10','tc-2','tc-5'],['t24-11','tc-3','tk-1','tu-2'],['p24-12','p-4','pk-1','pk-2'],['e24-13','eB-1','eC-1','ep-7']];
+function newMock(){ S.mock={ids:SLOTS.map(a=>a[Math.floor(Math.random()*a.length)]),start:Date.now()}; save(); render(); }
+function mockList(){ return (S.mock?.ids||[]).map(id=>BANK.find(b=>b.id===id)).filter(Boolean); }
+function mockView(){ if(!S.mock) return `<p>2024 기말 13문제 틀에 맞춰 문제를 무작위로 골라요. 50분 타이머가 돌아가요.</p><button class="pri" onclick="newMock()">모의고사 시작</button>`; const L=mockList(); return `<div class="row"><span class="timer" id="tm"></span><button onclick="newMock()">새로 뽑기</button><button onclick="endMock()">끝내기</button></div><div class="list">${L.map((b,i)=>itemHtml(b).replace('<div class="t">',`<div class="t">${i+1}. `)).join('')}</div>`; }
+function endMock(){ S.mock=null; save(); render(); }
+function tick(){ const el=$('#tm'); if(!el||!S.mock) return; const left=50*60*1000-(Date.now()-S.mock.start); const m=Math.floor(Math.abs(left)/60000), s=Math.floor(Math.abs(left)%60000/1000); el.textContent=(left<0?'시간 초과 ':'남은 시간 ')+m+':'+String(s).padStart(2,'0'); el.style.color=left<0?'var(--bad)':''; }
+setInterval(tick,1000);
+// 저장 옮기기
+function dataView(){ return `<p>맥과 휴대폰은 저장이 따로예요. 한쪽에서 "복사"한 글을 다른 쪽에 붙여 넣고 "가져오기"를 누르면 옮겨져요.</p><div class="row"><button onclick="exp()">진행 상황 복사</button></div><textarea id="io" placeholder="여기에 붙여 넣기" style="min-height:120px"></textarea><div class="row"><button onclick="imp()">가져오기</button></div><p class="mut" id="iomsg"></p>`; }
+function exp(){ const t=btoa(unescape(encodeURIComponent(JSON.stringify(S.p)))); $('#io').value=t; try{ navigator.clipboard.writeText(t); $('#iomsg').textContent='복사했어요.'; }catch(e){ $('#iomsg').textContent='위 글을 길게 눌러 복사하세요.'; } }
+function imp(){ try{ const p=JSON.parse(decodeURIComponent(escape(atob($('#io').value.trim())))); for(const k in p){ const a=S.p[k]||{}, b=p[k]; S.p[k]=(b.t||0)>=(a.t||0)?{...a,...b}:{...b,...a}; } save(); $('#iomsg').textContent='가져왔어요.'; render(); }catch(e){ $('#iomsg').textContent='글이 잘못됐어요.'; } }
+function render(){ const v=S.view; let body; if(v.open){ const b=cur(); const ctx=v.tab==='mock'?'<span class="timer" id="tm"></span>':''; body=problemView(b,ctx); } else body={list:listView,today:todayView,mock:mockView,data:dataView}[v.tab](); $('#app').innerHTML=header()+body; bindAns(); tick(); }
+render();
+engine().catch(()=>{});
+</script></body></html>
