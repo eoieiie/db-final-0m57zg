@@ -1255,6 +1255,206 @@ inner join goods g on b.pronum = g.pronum
 order by m.name, b.account desc;`,
  point:'정렬 두 단계: order by 이름, 개수 desc. 마스킹은 rpad(left(tel, 9), 13, \'*\')도 같다.'});
 
+// ---------- 2026 실기 (병주 복기, 12/6) + 상향판 ----------
+D.s26 = `create table book (bookno char(4) primary key, bookname varchar(30) not null, writer varchar(20) not null, price int check(price > 0), stock int default 0);
+create table bookin (num int auto_increment primary key, bookno char(4), indate date not null, amount int check(amount > 0), inprice int check(inprice > 0), foreign key (bookno) references book(bookno) on delete cascade on update cascade);
+insert into book (bookno, bookname, writer, price) values ('B001','자바의 정석','남궁성',30000);
+insert into book (bookno, bookname, writer, price) values ('B002','혼자 공부하는 SQL','우채남',25000);
+insert into book (bookno, bookname, writer, price) values ('B003','파이썬 기초','김영희',20000);`;
+D.s26b = D.s26 + `
+create table member (id varchar(8) not null primary key, pwd varchar(8) not null, name varchar(10) not null, addr varchar(20), tel char(14) not null);
+create table loan (num int auto_increment primary key, id varchar(8), bookno char(4), amount int, foreign key (id) references member(id) on delete cascade on update cascade, foreign key (bookno) references book(bookno) on delete cascade on update cascade);
+insert into member (id, pwd, name, tel) values ('choi','5555','최수진','010-5555-5678');
+insert into member (id, pwd, name, addr, tel) values ('hong','1234','홍길동','안산시','010-1111-1234');
+insert into member (id, pwd, name, addr, tel) values ('kim','2222','김민수','수원시','010-2222-2345');
+insert into bookin (num, bookno, indate, amount, inprice) values (2,'B002','2026-11-02',15,18000),(3,'B003','2026-11-03',20,15000),(4,'B001','2026-11-04',5,20000);
+update book set stock = 5 where bookno = 'B001'; update book set stock = 15 where bookno = 'B002'; update book set stock = 20 where bookno = 'B003';`;
+const T_S26 = `<p><b>book</b>(bookno 문자4 기본키, bookname 문자30 NOT NULL, writer 문자20 NOT NULL, price 정수 0보다 큼, stock 정수 기본값 0)<br>(B001, 자바의 정석, 남궁성, 30000) (B002, 혼자 공부하는 SQL, 우채남, 25000) (B003, 파이썬 기초, 김영희, 20000) — stock은 처음 0</p>
+<p><b>bookin</b>(입고: num 자동증가 기본키, bookno → book 참조(cascade), indate 날짜 NOT NULL, amount 정수 0보다 큼, inprice 정수 0보다 큼)</p>`;
+const T_S26B = `<p><b>book</b>(bookno, bookname, writer, price, stock): (B001, 자바의 정석, 남궁성, 30000, <b>5</b>) (B002, 혼자 공부하는 SQL, 우채남, 25000, <b>15</b>) (B003, 파이썬 기초, 김영희, 20000, <b>20</b>)</p>
+<p><b>bookin</b>(num, bookno, indate, amount, inprice): (2, B002, 2026-11-02, 15, 18000) (3, B003, 2026-11-03, 20, 15000) (4, B001, 2026-11-04, 5, 20000)</p>
+<p><b>member</b>(id 기본키, pwd NOT NULL, name NOT NULL, addr, tel NOT NULL): (choi, 5555, 최수진, NULL, 010-5555-5678) (hong, 1234, 홍길동, 안산시, 010-1111-1234) (kim, 2222, 김민수, 수원시, 010-2222-2345)</p>
+<p><b>loan</b>(대출: num 자동증가 기본키, id → member, bookno → book, amount) : 둘 다 cascade. 처음엔 비어 있다</p>`;
+P({id:'s26-1', unit:'ER·스키마', src:'2026 실기', title:'book · bookin 테이블 만들기 (check · default · not null · fk cascade)', type:'ddl', data:'empty',
+ q:'다음 조건으로 book과 bookin 테이블을 만드시오.<br>book: bookno 문자 4자리 기본키, bookname 문자 30 NOT NULL, writer 문자 20 NOT NULL, price 정수 0보다 커야 함, stock 정수 기본값 0<br>bookin(입고): num 정수 자동증가 기본키, bookno 문자 4자리 book 참조 외래키(수정·삭제 연쇄), indate 날짜 NOT NULL, amount 정수 0보다 큼, inprice 정수 0보다 큼',
+ ans:`create table book (
+    bookno   char(4) primary key,
+    bookname varchar(30) not null,
+    writer   varchar(20) not null,
+    price    int check(price > 0),
+    stock    int default 0
+);
+create table bookin (
+    num     int primary key auto_increment,
+    bookno  char(4),
+    indate  date not null,
+    amount  int check(amount > 0),
+    inprice int check(inprice > 0),
+    foreign key (bookno) references book(bookno) on delete cascade on update cascade
+);`,
+ point:'2023 실기 goods·ordering과 같은 틀(이름만 바뀜). book을 먼저(가리킬 표 먼저). default는 괄호 없이 default 0. 자동 채점은 칸·pk·fk만 본다.'});
+P({id:'s26-2', unit:'트리거', src:'2026 실기', title:'A1 입고 insert → 재고 증가', type:'sql', data:'s26', table:T_S26,
+ q:'입고(bookin)에 한 줄이 삽입되면 같은 도서의 재고(stock)가 입고 수량만큼 늘어나는 트리거 A1을 작성하시오.<br>확인: (B001, 11-01, 10) (B002, 11-02, 15) (B003, 11-03, 20) (B001, 11-04, 5) 입고 → stock B001 15, B002 15, B003 20',
+ check:`insert into bookin (bookno, indate, amount, inprice) values ('B001','2026-11-01',10,20000);
+insert into bookin (bookno, indate, amount, inprice) values ('B002','2026-11-02',15,18000);
+insert into bookin (bookno, indate, amount, inprice) values ('B003','2026-11-03',20,15000);
+insert into bookin (bookno, indate, amount, inprice) values ('B001','2026-11-04',5,20000);
+select bookno, stock from book;`,
+ ans:`delimiter //
+create trigger A1
+after insert on bookin for each row
+begin
+    update book set stock = stock + new.amount where bookno = new.bookno;
+end //
+delimiter ;`,
+ point:'병주 실기 답 그대로 ○. 시험장에서 쓴 // delimiter ; 한 줄은 명령줄에서 1064 → end // 엔터 delimiter ;'});
+P({id:'s26-3', unit:'트리거', src:'2026 실기', title:'A2 입고수량 update → 재고 변경', type:'sql', data:'s26', table:T_S26,
+ setup:`insert into bookin (num, bookno, indate, amount, inprice) values (1,'B001','2026-11-01',10,20000),(2,'B002','2026-11-02',15,18000),(3,'B003','2026-11-03',20,15000),(4,'B001','2026-11-04',5,20000);
+update book set stock = 15 where bookno = 'B001'; update book set stock = 15 where bookno = 'B002'; update book set stock = 20 where bookno = 'B003';`,
+ q:'입고 수량이 변경되면 같은 도서의 재고가 바뀐 만큼 변경되는 트리거 A2를 작성하시오. (지금 입고 4건, stock B001 15 · B002 15 · B003 20)<br>확인: update bookin set amount = 5 where num = 1; → B001 15 → 10',
+ check:`update bookin set amount = 5 where num = 1;
+select bookno, stock from book;`,
+ ans:`delimiter //
+create trigger A2
+after update on bookin for each row
+begin
+    update book set stock = stock + new.amount - old.amount where bookno = new.bookno;
+end //
+delimiter ;`,
+ point:'+new −old. 2024 기말 10번, 2023 실기와 같은 모양.'});
+P({id:'s26-4', unit:'트리거', src:'2026 실기', title:'A3 입고 delete → 재고 감소', type:'sql', data:'s26', table:T_S26,
+ setup:`insert into bookin (num, bookno, indate, amount, inprice) values (1,'B001','2026-11-01',5,20000),(2,'B002','2026-11-02',15,18000),(3,'B003','2026-11-03',20,15000),(4,'B001','2026-11-04',5,20000);
+update book set stock = 10 where bookno = 'B001'; update book set stock = 15 where bookno = 'B002'; update book set stock = 20 where bookno = 'B003';`,
+ q:'입고 기록이 삭제되면 같은 도서의 재고가 그 입고 수량만큼 줄어드는 트리거 A3을 작성하시오. (지금 stock B001 10)<br>확인: delete from bookin where num = 1; (B001 5개) → B001 10 → 5',
+ check:`delete from bookin where num = 1;
+select bookno, stock from book;`,
+ ans:`delimiter //
+create trigger A3
+after delete on bookin for each row
+begin
+    update book set stock = stock - old.amount where bookno = old.bookno;
+end //
+delimiter ;`,
+ point:'delete에는 new가 없다 → old. where도 old.bookno.'});
+P({id:'s26-5', unit:'ER·스키마', src:'2026 실기', title:'member · loan 테이블 만들기 (fk 두 개 cascade)', type:'ddl', data:'s26',
+ q:'(book, bookin은 이미 있다) 다음 조건으로 member와 loan 테이블을 만드시오.<br>member: id 문자 8 NOT NULL 기본키, pwd 문자 8 NOT NULL, name 문자 10 NOT NULL, addr 문자 20, tel 문자 14자리 NOT NULL<br>loan(대출): num 정수 자동증가 기본키, id는 member 참조, bookno는 book 참조(둘 다 수정·삭제 연쇄), amount 정수',
+ ans:`create table member (
+    id   varchar(8) not null primary key,
+    pwd  varchar(8) not null,
+    name varchar(10) not null,
+    addr varchar(20),
+    tel  char(14) not null
+);
+create table loan (
+    num    int primary key auto_increment,
+    id     varchar(8),
+    bookno char(4),
+    amount int,
+    foreign key (id) references member(id) on delete cascade on update cascade,
+    foreign key (bookno) references book(bookno) on delete cascade on update cascade
+);`,
+ point:'loan은 member·book 둘 다 가리키니 맨 마지막. fk 두 개는 줄을 따로. 2023 실기 member·buy와 같은 틀.'});
+P({id:'s26-6', unit:'ER·스키마', src:'2026 실기', title:'addr 없는 회원 넣기 (칸 골라 insert)', type:'self', table:T_S26B,
+ q:"member에 (choi, 5555, 최수진, 010-5555-5678)을 넣으시오. 주소는 없다(addr는 NULL 허용). 칸 이름을 골라 쓰는 insert로 쓰시오.",
+ ans:`insert into member (id, pwd, name, tel) values ('choi', '5555', '최수진', '010-5555-5678');`,
+ point:'칸을 다 안 채우면 values 앞에 칸 목록을 쓴다. 안 쓴 addr는 NULL, default가 있으면 그 값(stock 0처럼).'});
+P({id:'s26-7', unit:'트리거', src:'2026 실기', title:'A4 대출 insert → 재고 감소', type:'sql', data:'s26b', table:T_S26B,
+ q:'대출(loan)에 한 줄이 삽입되면 같은 도서의 재고가 대출 수량만큼 줄어드는 트리거 A4를 작성하시오.<br>확인: insert into loan (id, bookno, amount) values (\'hong\', \'B001\', 2); → B001 5 → 3',
+ check:`insert into loan (id, bookno, amount) values ('hong','B001',2);
+select bookno, stock from book;`,
+ ans:`delimiter //
+create trigger A4
+after insert on loan for each row
+begin
+    update book set stock = stock - new.amount where bookno = new.bookno;
+end //
+delimiter ;`,
+ point:'입고는 +, 대출(구매)은 −. 2023 실기 구매 트리거와 같은 모양.'});
+P({id:'s26-8', unit:'조인·부질의·순번', src:'2026 실기', title:'홍씨 회원의 이름·도서명·대출수량 합계·주소', type:'sql', data:'s26b', table:T_S26B,
+ setup:`insert into loan (id, bookno, amount) values ('hong','B001',2);`,
+ q:"성이 홍인 회원의 이름, 도서명, 대출 수량 합계, 주소를 검색하시오.<br>결과: 홍길동 | 자바의 정석 | 2 | 안산시",
+ ans:`select name, bookname, sum(amount), addr
+from member m, book b, loan l
+where m.id = l.id and l.bookno = b.bookno and name like '홍%'
+group by name, bookname, addr;`,
+ point:'병주 실기 답 그대로 ○. 표 3개 → 조인 조건 2개. sum 옆 일반 칸(name, bookname, addr)은 전부 group by에.'});
+// 상향판 (12/1 "기말은 테이블 다르게, 실습보다 복잡하게")
+P({id:'s26u-1', unit:'트리거', src:'2026 실기 상향판', title:'대출 수량 update → 재고 변경', type:'sql', data:'s26b', table:T_S26B,
+ setup:`insert into loan (num, id, bookno, amount) values (1,'hong','B001',2); update book set stock = 3 where bookno = 'B001';`,
+ q:'대출 수량이 변경되면 같은 도서의 재고가 변경되도록 하는 트리거를 작성하시오. (지금 대출 1번: hong, B001, 2개 / B001 stock 3)<br>확인: update loan set amount = 4 where num = 1; → B001 3 → 1',
+ check:`update loan set amount = 4 where num = 1;
+select bookno, stock from book;`,
+ ans:`delimiter //
+create trigger t_loan_up
+after update on loan for each row
+begin
+    update book set stock = stock + old.amount - new.amount where bookno = new.bookno;
+end //
+delimiter ;`,
+ point:'대출은 입고와 부호 반대: 옛 수량을 돌려놓고(+old) 새 수량을 뺀다(−new).'});
+P({id:'s26u-2', unit:'트리거', src:'2026 실기 상향판', title:'대출 delete(반납) → 재고 되돌리기', type:'sql', data:'s26b', table:T_S26B,
+ setup:`insert into loan (num, id, bookno, amount) values (1,'hong','B001',2); update book set stock = 3 where bookno = 'B001';`,
+ q:'대출 기록이 삭제(반납)되면 같은 도서의 재고가 대출 수량만큼 되돌아오는 트리거를 작성하시오.<br>확인: delete from loan where num = 1; → B001 3 → 5',
+ check:`delete from loan where num = 1;
+select bookno, stock from book;`,
+ ans:`delimiter //
+create trigger t_loan_del
+after delete on loan for each row
+begin
+    update book set stock = stock + old.amount where bookno = old.bookno;
+end //
+delimiter ;`,
+ point:'숫자를 바꾸는 거라 update(insert 아님). delete → old.'});
+P({id:'s26u-3', unit:'트리거', src:'2026 실기 상향판 (킬러)', title:'반납 기록 남기고 재고 되돌리기 (두 문장)', type:'sql', data:'s26b',
+ table:T_S26B + `<p><b>loanback</b>(num, id, bookno, amount) : 반납 기록. 처음엔 비어 있다</p>`,
+ setup:`create table loanback (num int, id varchar(8), bookno char(4), amount int);
+insert into loan (num, id, bookno, amount) values (1,'hong','B001',2); update book set stock = 3 where bookno = 'B001';`,
+ q:'대출 기록이 삭제되면 그 기록을 loanback에 남기고, 같은 도서의 재고를 되돌리는 트리거를 하나로 작성하시오.<br>확인: delete from loan where num = 1; → loanback (1, hong, B001, 2), B001 3 → 5',
+ check:`delete from loan where num = 1;
+select l.num, l.id, l.bookno, l.amount, b.stock from loanback l, book b where l.bookno = b.bookno;`,
+ ans:`delimiter //
+create trigger t_loan_back
+after delete on loan for each row
+begin
+    insert into loanback values (old.num, old.id, old.bookno, old.amount);
+    update book set stock = stock + old.amount where bookno = old.bookno;
+end //
+delimiter ;`,
+ point:'begin 안에 두 문장, 줄마다 ;. 기록 남기기는 insert, 재고는 update.'});
+P({id:'s26u-4', unit:'뷰·인덱스', src:'2026 실기 상향판', title:'한 번도 대출 안 한 회원 뷰 + ifnull', type:'sql', data:'s26b', table:T_S26B,
+ setup:`insert into loan (id, bookno, amount) values ('hong','B001',2);`,
+ q:"모든 회원의 이름과 대출한 도서명을 보여 주는 뷰 v_loan(이름, 도서명)을 만들되, 한 번도 대출하지 않은 회원은 도서명이 '대출없음'으로 나오게 하시오. 그리고 뷰에서 대출하지 않은 회원만 검색하시오.<br>결과: 최수진 | 대출없음, 김민수 | 대출없음",
+ ans:`create view v_loan (이름, 도서명) as
+select m.name, ifnull(b.bookname, '대출없음')
+from member m left outer join loan l on m.id = l.id
+              left outer join book b on l.bookno = b.bookno;
+
+select * from v_loan where 도서명 = '대출없음';`,
+ point:'"모든 회원" → member 왼쪽, left join 끝까지 두 번. NULL을 글자로 바꾸면 ifnull(NULL 그대로면 is null).'});
+P({id:'s26u-5', unit:'내장함수·마스킹·날짜', src:'2026 실기 상향판', title:'대출한 회원만 이름 · 전화 뒤 4자리 * (in)', type:'sql', data:'s26b', table:T_S26B,
+ setup:`insert into loan (id, bookno, amount) values ('hong','B001',2),('kim','B002',1),('hong','B003',1);`,
+ q:'대출한 적이 있는 회원의 이름과 전화번호를 검색하시오. 전화번호 뒤 4자리는 *로, 같은 회원은 한 번만 나오게 하시오. (대출: hong B001 2, kim B002 1, hong B003 1)<br>결과: 홍길동 | 010-1111-****, 김민수 | 010-2222-****',
+ ans:`select name, rpad(left(tel, 9), 13, '*') as 전화번호
+from member
+where id in (select id from loan);`,
+ point:'보여 줄 칸이 member에만 있으면 in 부질의 → 중복이 안 생겨 distinct 필요 없음.'});
+P({id:'s26u-6', unit:'조인·부질의·순번', src:'2026 실기 상향판', title:'저자별 대출 합계, 3권 이상만 (having)', type:'sql', data:'s26b', table:T_S26B,
+ setup:`insert into loan (id, bookno, amount) values ('hong','B001',2),('kim','B001',1),('kim','B002',1),('choi','B003',4);`,
+ q:'저자별로 대출 수량 합계를 구하되 합계가 3 이상인 저자만 출력하시오. (대출: hong B001 2, kim B001 1, kim B002 1, choi B003 4)<br>결과: 남궁성 | 3, 김영희 | 4',
+ ans:`select writer, sum(amount) as 합계
+from book b, loan l
+where b.bookno = l.bookno
+group by writer
+having sum(amount) >= 3;`,
+ point:'"~별" → group by, 집계 조건 → having. 조인 조건 where 먼저.'});
+P({id:'s26u-7', unit:'조인·부질의·순번', src:'2026 실기 상향판 (킬러)', title:'재고가 그 책 입고 평균보다 적은 책 (상관 부질의)', type:'sql', data:'s26b', table:T_S26B,
+ setup:`insert into bookin (num, bookno, indate, amount, inprice) values (1,'B001','2026-11-01',10,20000); update book set stock = 3 where bookno = 'B001';`,
+ q:'도서별로, 그 도서의 입고 수량 평균보다 재고가 적은 도서의 이름과 재고를 검색하시오. (입고: B001 10·5, B002 15, B003 20 / 재고: B001 3, B002 15, B003 20)<br>결과: 자바의 정석 | 3',
+ ans:`select bookname, stock
+from book b
+where stock < (select avg(amount) from bookin i where i.bookno = b.bookno);`,
+ point:'"그 책의" 평균 → 부질의 안에서 바깥 b.bookno로 잇는다(H3과 같은 모양). "보다 적은" → 부등호.'});
+
 // ---------- OX (수업 메모 문장) ----------
 P({id:'ox-1', unit:'OX', src:'OX 연습(수업 메모 문장)', title:'OX 1: 뷰 · 인덱스', type:'self',
  q:'O, X로 판정하고 X면 고쳐 쓰시오.<br>① 뷰는 select 결과를 따로 저장해 두는 테이블이다.<br>② 조인된 뷰는 갱신할 수 없다.<br>③ 집계함수를 쓴 뷰에는 행을 삽입할 수 있다.<br>④ with check option은 뷰의 where 조건에 맞지 않는 삽입·수정을 막는다.<br>⑤ 인덱스를 지울 때는 drop index 인덱스이름 on 테이블이름; 을 쓴다.',
@@ -1381,6 +1581,8 @@ const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 (function(){ if(S.seed1) return; const T=1796400000000; const M={'tc-1':'o','t24-10':'o','tu-1':'o','p24-12':'o','d-1':'o','eC-1':'o','nb-1':'o','tc-2':'x','eC-4':'x','f-7':'x','tc-3':'m','tc-4':'m','tc-5':'m','t24-9':'m','t24-11':'m','tu-2':'m','ts-1':'m','pk-1':'m','pk-2':'m','e24-13':'m','eB-1':'m','eB-2':'m','eB-3':'m','eC-2':'m'}; for(const k in M){ const c=S.p[k]||{}; if(!c.mark) S.p[k]={...c,mark:M[k],t:c.t||T}; } S.seed1=1; save(); })();
 // 12/5 낮 채팅에서 푼 1~19번 표시 (기기마다 한 번만, 직접 누른 표시가 우선)
 (function(){ if(S.seed2) return; const T=1796448000000; const M={'w9-7':'m','w9-8':'m','w9-10':'o','f-1':'o','f-2':'o','f-4':'o','w9-h7':'m','w9-11':'m','w9-12':'o','f-5':'o','f-6':'m','w9-5':'m','w9-9':'m','w9-3':'m','f-3':'o','w9-1':'m','w9-2':'m','w9-15':'m','w9-16':'m'}; for(const k in M){ const c=S.p[k]||{}; if(!c.mark) S.p[k]={...c,mark:M[k],t:c.t||T}; } S.seed2=1; save(); })();
+// 12/5 밤 채팅에서 푼 20~31번 표시 (기기마다 한 번만, 직접 누른 표시가 우선)
+(function(){ if(S.seed3) return; const T=1796486400000; const M={'k24-1':'o','k24-2':'o','k23-7':'o','k23-5':'o','up-3':'m','up-4':'m','w9-h1':'x','w9-h2':'m','w9-h3':'o','w9-h4':'m','w9-h5':'m','w9-h6':'o'}; for(const k in M){ const c=S.p[k]||{}; if(!c.mark) S.p[k]={...c,mark:M[k],t:c.t||T}; } S.seed3=1; save(); })();
 // 링크로 가져오기: 주소 끝 #imp=... (AI가 보내 준 링크를 누르면 표시가 합쳐짐)
 (function(){ try{ const h=location.hash; if(h.startsWith('#imp=')){ const p=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(h.slice(5)))))); let n=0; for(const k in p){ const a=S.p[k]||{}, b=p[k]; S.p[k]=(b.t||0)>=(a.t||0)?{...a,...b}:{...b,...a}; n++; } save(); history.replaceState(null,'',location.pathname); setTimeout(()=>alert(n+'문제 표시를 가져왔어요.'),300); } }catch(e){ alert('링크 글이 잘못됐어요.'); } })();
 const st=id=>S.p[id]||(S.p[id]={});
@@ -1414,6 +1616,7 @@ function toLite(sql){
   s=s.replace(/^\s*(create\s+database|use)\b[^;]*;/gim,'');
   s=s.replace(/^\s*set\s+foreign_key_checks[^;]*;/gim,'');
   s=s.replace(/\bint\s+auto_increment\s+primary\s+key/gi,'integer primary key');
+  s=s.replace(/\bint\s+primary\s+key\s+auto_increment/gi,'integer primary key');
   s=s.replace(/\bauto_increment\b/gi,'');
   s=s.replace(/\balter\s+view\s+([^\s(]+)/gi,'drop view $1; create view $1');
   s=s.replace(/\bdrop\s+index\s+([^\s;]+)\s+on\s+[^\s;]+/gi,'drop index $1');
@@ -1507,8 +1710,8 @@ async function run(){ const b=cur(); const out=$('#out'); out.innerHTML='<p clas
 function show(){ const s=st(S.view.open); s.shown=true; save(); $('#key').style.display='block'; $('#key').scrollIntoView({behavior:'smooth'}); }
 function mark(k){ const s=st(S.view.open); s.mark=k; s.t=Date.now(); save(); render(); setTimeout(()=>{ const k2=$('#key'); k2&&k2.scrollIntoView(); },0); }
 // 오늘 할 것
-const QUEUE=['k24-1','k24-2','k23-7','k23-5','up-3','up-4','w9-h1','w9-h2','w9-h3','w9-h4','w9-h5','w9-h6','w9-h8','w9-h9','w9-h10','w9-h11','w9-h12','w9-h13','up-1','up-2','kill-1','w10-1','w10-4','w10-6','w10-7','w10-8','v-1','v-2','w10-10','w10-11','up-5','w10-13','v-3','s23-1','s23-2','s23-3','s23-4','s23-5','s23-6','s23-7','s23-8','s23-9','d-2','d-3','ox-1','ox-2','ox-3','r-1','r-2','ps-1','tk-1','ps-2'];
-const QSTEP=[[0,'⑤ 2024·2023 기출 모양'],[6,'⑥ 심화 H1~H6'],[12,'⑦ 심화 나머지 + 상향판'],[21,'⑧ 뷰·인덱스'],[33,'⑨ 2023 실기'],[42,'⑩ 서술 · OX · 관계대수'],[50,'⑪ 킬러 남은 것']];
+const QUEUE=['k24-1','k24-2','k23-7','k23-5','up-3','up-4','w9-h1','w9-h2','w9-h3','w9-h4','w9-h5','w9-h6','w9-h8','w9-h9','w9-h10','w9-h11','w9-h12','w9-h13','up-1','up-2','kill-1','w10-1','w10-4','w10-6','w10-7','w10-8','v-1','v-2','w10-10','w10-11','up-5','w10-13','v-3','s26-1','s26-2','s26-3','s26-4','s26-5','s26-6','s26-7','s26-8','s23-1','s23-2','s23-3','s23-4','s23-5','s23-6','s23-7','s23-8','s23-9','d-2','d-3','ox-1','ox-2','ox-3','r-1','r-2','ps-1','tk-1','ps-2','s26u-1','s26u-2','s26u-3','s26u-4','s26u-5','s26u-6','s26u-7'];
+const QSTEP=[[0,'⑤ 2024·2023 기출 모양'],[6,'⑥ 심화 H1~H6'],[12,'⑦ 심화 나머지 + 상향판'],[21,'⑧ 뷰·인덱스'],[33,'⑨ 2026·2023 실기'],[50,'⑩ 서술 · OX · 관계대수'],[58,'⑪ 킬러 남은 것'],[60,'⑫ 2026 실기 상향판']];
 function qNum(id){ const i=QUEUE.indexOf(id); return i<0?null:i+20; }
 function todayList(){ const q=QUEUE.map(id=>BANK.find(b=>b.id===id)).filter(Boolean).filter(b=>st(b.id).mark!=='o'); const seen=new Set(QUEUE); const wrong=BANK.filter(b=>['m','x'].includes(st(b.id).mark)&&!seen.has(b.id)); const rest=BANK.filter(b=>!st(b.id).mark&&!seen.has(b.id)); return {q,wrong,rest,all:[...q,...wrong,...rest]}; }
 function qItem(b){ const n=qNum(b.id); const h=itemHtml(b); return n?h.replace('<div class="t">','<div class="t"><span class="mut">'+n+'. </span>'):h; }
