@@ -1481,7 +1481,8 @@ function chipsRow(name,opts){ return `<div class="tabs">${opts.map(o=>`<button c
 function setv(k,v){ S.view[k]=v; save(); render(); }
 function itemHtml(b){ const m=st(b.id).mark; return `<div class="it" onclick="openP('${b.id}')"><div class="dot ${m||''}">${m?MARK[m]:''}</div><div class="t">${esc(b.title)}<div class="s"><span class="chip">${esc(b.unit)}</span><span class="chip">${esc(b.src)}</span>${b.type==='self'?'<span class="chip">직접 채점</span>':'<span class="chip">자동 채점</span>'}</div></div></div>`; }
 function listView(){ const L=filtered(); return chipsRow('unit',['전체',...UNITS])+chipsRow('src',['전체',...SRCS])+chipsRow('only',['전체','안 푼 것','틀린 것'])+`<div class="mut" style="margin-top:8px">${L.length}문제</div><div class="list">${L.map(itemHtml).join('')}</div>`; }
-function openP(id){ S.view.open=id; save(); render(); window.scrollTo(0,0); }
+let listY=0;
+function openP(id){ const was=S.view.open; if(!was) listY=window.scrollY; S.view.open=id; save(); if(!was) history.pushState({p:id},''); else history.replaceState({p:id},''); render(); window.scrollTo(0,0); }
 function problemView(b, ctx){
   const s=st(b.id);
   let h=`<div class="row"><button onclick="back()">목록으로</button>${ctx||''}</div><h1>${esc(b.title)}</h1><div class="s"><span class="chip">${esc(b.unit)}</span><span class="chip">${esc(b.src)}</span></div>`;
@@ -1492,7 +1493,10 @@ function problemView(b, ctx){
   return h;
 }
 function nextBtn(b){ const L=S.view.tab==='mock'?mockList():filtered(); const i=L.findIndex(x=>x.id===b.id); const n=L[i+1]; return n?`<button onclick="openP('${n.id}')">다음 문제</button>`:''; }
-function back(){ S.view.open=null; save(); render(); }
+function closeP(){ S.view.open=null; save(); render(); setTimeout(()=>window.scrollTo(0,listY),0); }
+function back(){ if(history.state&&history.state.p) history.back(); else closeP(); }
+window.addEventListener('popstate',()=>{ if(S.view.open) closeP(); });
+if(S.view.open) history.replaceState(null,''), history.pushState({p:S.view.open},'');
 function cur(){ return BANK.find(b=>b.id===S.view.open); }
 function bindAns(){ const t=$('#ans'); if(!t) return; t.addEventListener('input',()=>{ st(S.view.open).ans=t.value; save(); }); }
 async function run(){ const b=cur(); const out=$('#out'); out.innerHTML='<p class="mut">실행 중…</p>'; try{ const r=await runProblem(b,$('#ans').value); let h=''; if(r.err) h+=`<div class="verdict x">오류: ${esc(errKo(r.err))}</div>`; else h+=`<div class="verdict ${r.ok?'o':'x'}">${r.ok?'결과가 모범답안과 같아요':'결과가 모범답안과 달라요'}</div>`; if(r.mine) h+='<div class="mut">내 결과</div>'+r.mine.map(tableHtml).join(''); if(!r.ok&&r.exp) h+='<div class="mut">기대 결과</div>'+r.exp.map(tableHtml).join(''); h+='<p class="mut">휴대폰 안에서 MySQL 흉내로 돌린 결과예요. 프로시저, @변수, 날짜 함수, create table 순서·자료형은 여기서 못 잡아요.</p>'; out.innerHTML=h; if(r.ok&&!st(b.id).mark){} }catch(e){ out.innerHTML=`<div class="verdict x">${esc(e.message)}</div>`; } }
