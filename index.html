@@ -1379,6 +1379,8 @@ S.p=S.p||{}; S.view=S.view||{tab:'list',unit:'전체',src:'전체',only:'전체'
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 // 12/4 채팅에서 푼 문제 표시 (기기마다 한 번만 자동으로 넣음, 직접 누른 표시가 있으면 그게 우선)
 (function(){ if(S.seed1) return; const T=1796400000000; const M={'tc-1':'o','t24-10':'o','tu-1':'o','p24-12':'o','d-1':'o','eC-1':'o','nb-1':'o','tc-2':'x','eC-4':'x','f-7':'x','tc-3':'m','tc-4':'m','tc-5':'m','t24-9':'m','t24-11':'m','tu-2':'m','ts-1':'m','pk-1':'m','pk-2':'m','e24-13':'m','eB-1':'m','eB-2':'m','eB-3':'m','eC-2':'m'}; for(const k in M){ const c=S.p[k]||{}; if(!c.mark) S.p[k]={...c,mark:M[k],t:c.t||T}; } S.seed1=1; save(); })();
+// 12/5 낮 채팅에서 푼 1~19번 표시 (기기마다 한 번만, 직접 누른 표시가 우선)
+(function(){ if(S.seed2) return; const T=1796448000000; const M={'w9-7':'m','w9-8':'m','w9-10':'o','f-1':'o','f-2':'o','f-4':'o','w9-h7':'m','w9-11':'m','w9-12':'o','f-5':'o','f-6':'m','w9-5':'m','w9-9':'m','w9-3':'m','f-3':'o','w9-1':'m','w9-2':'m','w9-15':'m','w9-16':'m'}; for(const k in M){ const c=S.p[k]||{}; if(!c.mark) S.p[k]={...c,mark:M[k],t:c.t||T}; } S.seed2=1; save(); })();
 // 링크로 가져오기: 주소 끝 #imp=... (AI가 보내 준 링크를 누르면 표시가 합쳐짐)
 (function(){ try{ const h=location.hash; if(h.startsWith('#imp=')){ const p=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(h.slice(5)))))); let n=0; for(const k in p){ const a=S.p[k]||{}, b=p[k]; S.p[k]=(b.t||0)>=(a.t||0)?{...a,...b}:{...b,...a}; n++; } save(); history.replaceState(null,'',location.pathname); setTimeout(()=>alert(n+'문제 표시를 가져왔어요.'),300); } }catch(e){ alert('링크 글이 잘못됐어요.'); } })();
 const st=id=>S.p[id]||(S.p[id]={});
@@ -1494,7 +1496,7 @@ function problemView(b, ctx){
   h+=`<div id="key" class="box" style="display:${s.shown?'block':'none'}"><div class="mut">모범답안</div><pre>${esc(b.ans)}</pre><div class="mut">포인트</div><p>${esc(b.point)}</p><div class="mut">내 답과 비교해서 표시하세요</div><div class="row">${['o','m','x'].map(k=>`<button class="${s.mark===k?'on':''}" onclick="mark('${k}')">${MARK[k]} ${{o:'맞음',m:'반쯤',x:'틀림'}[k]}</button>`).join('')}</div>${nextBtn(b)}</div>`;
   return h;
 }
-function nextBtn(b){ const L=S.view.tab==='mock'?mockList():filtered(); const i=L.findIndex(x=>x.id===b.id); const n=L[i+1]; return n?`<button onclick="openP('${n.id}')">다음 문제</button>`:''; }
+function nextBtn(b){ const L=S.view.tab==='mock'?mockList():(S.view.tab==='today'?todayList().all:filtered()); const i=L.findIndex(x=>x.id===b.id); const n=L[i+1]; return n?`<button onclick="openP('${n.id}')">다음 문제</button>`:''; }
 function closeP(){ S.view.open=null; save(); render(); setTimeout(()=>window.scrollTo(0,listY),0); }
 function back(){ if(history.state&&history.state.p) history.back(); else closeP(); }
 window.addEventListener('popstate',()=>{ if(S.view.open) closeP(); });
@@ -1505,13 +1507,18 @@ async function run(){ const b=cur(); const out=$('#out'); out.innerHTML='<p clas
 function show(){ const s=st(S.view.open); s.shown=true; save(); $('#key').style.display='block'; $('#key').scrollIntoView({behavior:'smooth'}); }
 function mark(k){ const s=st(S.view.open); s.mark=k; s.t=Date.now(); save(); render(); setTimeout(()=>{ const k2=$('#key'); k2&&k2.scrollIntoView(); },0); }
 // 오늘 할 것
-const PLAN=[
- ['토 12/5', '중첩 트리거 b 다시(nb-1·nb-2) → 2023 실기 트리거·조회 → 프로시저 검색(ps-2) → 9주차 내장함수 1~16', b=>['트리거','설계 서술','프로시저'].includes(b.unit)||/^w9-\d/.test(b.id)||/^s23-/.test(b.id)],
- ['일 12/6', '9주차 심화 H1~H13 · 10주차 뷰·인덱스 실습 · 상향판(up-3~6) · company 확인학습 14 · ER → 스키마', b=>['ER·스키마','내장함수·마스킹·날짜','조인·부질의·순번','뷰·인덱스'].includes(b.unit)],
- ['월 12/7', '모의고사 2회(50분) → 틀린 것만 다시', b=>['m','x'].includes(st(b.id).mark)],
- ['12/8 오전', '틀린 것만 · OX · 서술 키워드 · 관계대수 빈칸', b=>['m','x'].includes(st(b.id).mark)||['설계 서술','관계대수','OX'].includes(b.unit)],
-];
-function todayView(){ return PLAN.map(([d,txt,f])=>{ const L=BANK.filter(f); const c=counts(L); return `<div class="box"><h1>${d}</h1><p class="mut">${txt}</p>${barHtml(c,L.length)}<div class="mut">${L.length}문제 · ○ ${c.o} △ ${c.m} ✗ ${c.x} · 안 풂 ${c.n}</div><div class="list">${L.filter(b=>st(b.id).mark!=='o').slice(0,40).map(itemHtml).join('')}</div></div>`; }).join(''); }
+const QUEUE=['k24-1','k24-2','k23-7','k23-5','up-3','up-4','w9-h1','w9-h2','w9-h3','w9-h4','w9-h5','w9-h6','w9-h8','w9-h9','w9-h10','w9-h11','w9-h12','w9-h13','up-1','up-2','kill-1','w10-1','w10-4','w10-6','w10-7','w10-8','v-1','v-2','w10-10','w10-11','up-5','w10-13','v-3','s23-1','s23-2','s23-3','s23-4','s23-5','s23-6','s23-7','s23-8','s23-9','d-2','d-3','ox-1','ox-2','ox-3','r-1','r-2','ps-1','tk-1','ps-2'];
+const QSTEP=[[0,'⑤ 2024·2023 기출 모양'],[6,'⑥ 심화 H1~H6'],[12,'⑦ 심화 나머지 + 상향판'],[21,'⑧ 뷰·인덱스'],[33,'⑨ 2023 실기'],[42,'⑩ 서술 · OX · 관계대수'],[50,'⑪ 킬러 남은 것']];
+function qNum(id){ const i=QUEUE.indexOf(id); return i<0?null:i+20; }
+function todayList(){ const q=QUEUE.map(id=>BANK.find(b=>b.id===id)).filter(Boolean).filter(b=>st(b.id).mark!=='o'); const seen=new Set(QUEUE); const wrong=BANK.filter(b=>['m','x'].includes(st(b.id).mark)&&!seen.has(b.id)); const rest=BANK.filter(b=>!st(b.id).mark&&!seen.has(b.id)); return {q,wrong,rest,all:[...q,...wrong,...rest]}; }
+function qItem(b){ const n=qNum(b.id); const h=itemHtml(b); return n?h.replace('<div class="t">','<div class="t"><span class="mut">'+n+'. </span>'):h; }
+function todayView(){ const {q,wrong,rest}=todayList(); const total=QUEUE.length; const done=QUEUE.filter(id=>st(id).mark==='o').length;
+ let h=`<div class="box"><h1>순서대로 풀기 (20번부터)</h1><p class="mut">1~19번(마스킹·날짜·함수·번호)은 12/5 낮에 채팅에서 풀었어요. 여기 위에서부터 차례로 풀면 돼요. 문제 안의 "다음 문제"도 이 순서로 넘어가요. ○ 맞힌 문제는 목록에서 빠져요.</p><div class="mut">남은 ${q.length}문제 · ○ ${done}/${total}</div><div class="list">`;
+ let k=0; QUEUE.forEach((id,i)=>{ const step=QSTEP.find(x=>x[0]===i); const b=BANK.find(x=>x.id===id); if(!b) return; if(step) h+=`<div class="mut" style="margin:14px 0 4px;font-weight:600">${step[1]}</div>`; if(st(id).mark!=='o') h+=qItem(b); });
+ h+=`</div></div>`;
+ h+=`<div class="box"><h1>그다음: △·✗ 다시</h1><p class="mut">위 순서 밖에서 △·✗ 표시된 문제예요 (어제·오늘 채팅에서 푼 것 포함). 월요일에 모의고사 뒤 여기를 한 바퀴.</p><div class="list">${wrong.map(itemHtml).join('')||'<p class="mut">없어요</p>'}</div></div>`;
+ h+=`<div class="box"><h1>마지막: 아직 안 푼 나머지</h1><p class="mut">company 확인학습(11/10 과제로 한 번 함), 수업 프로시저 p_test 등. 빠르게 확인만.</p><div class="list">${rest.map(itemHtml).join('')||'<p class="mut">없어요</p>'}</div></div>`;
+ return h; }
 // 모의고사: 2024 13문제 틀
 const SLOTS=[['k24-1','w11-12','f-2','kill-1','up-3','up-4','w9-h6'],['k24-2','k23-7','up-1'],['w11-11','up-2','w9-h12','w9-h3'],['w11-10','eB-3','up-5','s23-8','w9-h2'],['f-5','f-6','up-6','w9-12','w9-h5'],['v-3','w11-13','w10-13'],['r-1'],['d-1','d-2'],['t24-9','tc-4','tu-1','s23-2','s23-6'],['t24-10','tc-2','tc-5','s23-3','nb-1','nb-2'],['t24-11','tc-3','tk-1','tu-2','s23-4'],['p24-12','p-4','pk-1','pk-2','ps-2'],['e24-13','eB-1','eC-1','ep-7']];
 function newMock(){ S.mock={ids:SLOTS.map(a=>a[Math.floor(Math.random()*a.length)]),start:Date.now()}; save(); render(); }
