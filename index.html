@@ -1377,6 +1377,8 @@ const KEY='dbfinal-v1';
 let S={}; try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){S={}}
 S.p=S.p||{}; S.view=S.view||{tab:'list',unit:'전체',src:'전체',only:'전체'};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+// 링크로 가져오기: 주소 끝 #imp=... (AI가 보내 준 링크를 누르면 표시가 합쳐짐)
+(function(){ try{ const h=location.hash; if(h.startsWith('#imp=')){ const p=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(h.slice(5)))))); let n=0; for(const k in p){ const a=S.p[k]||{}, b=p[k]; S.p[k]=(b.t||0)>=(a.t||0)?{...a,...b}:{...b,...a}; n++; } save(); history.replaceState(null,'',location.pathname); setTimeout(()=>alert(n+'문제 표시를 가져왔어요.'),300); } }catch(e){ alert('링크 글이 잘못됐어요.'); } })();
 const st=id=>S.p[id]||(S.p[id]={});
 const UNITS=['트리거','프로시저','ER·스키마','설계 서술','뷰·인덱스','내장함수·마스킹·날짜','조인·부질의·순번','관계대수','OX'];
 const SRCS=['수업','2024','2023','실기','상향판','킬러','연습'];
@@ -1513,7 +1515,8 @@ function endMock(){ S.mock=null; save(); render(); }
 function tick(){ const el=$('#tm'); if(!el||!S.mock) return; const left=50*60*1000-(Date.now()-S.mock.start); const m=Math.floor(Math.abs(left)/60000), s=Math.floor(Math.abs(left)%60000/1000); el.textContent=(left<0?'시간 초과 ':'남은 시간 ')+m+':'+String(s).padStart(2,'0'); el.style.color=left<0?'var(--bad)':''; }
 setInterval(tick,1000);
 // 저장 옮기기
-function dataView(){ return `<p>맥과 휴대폰은 저장이 따로예요. 한쪽에서 "복사"한 글을 다른 쪽에 붙여 넣고 "가져오기"를 누르면 옮겨져요.</p><div class="row"><button onclick="exp()">진행 상황 복사</button></div><textarea id="io" placeholder="여기에 붙여 넣기" style="min-height:120px"></textarea><div class="row"><button onclick="imp()">가져오기</button></div><p class="mut" id="iomsg"></p>`; }
+function dataView(){ return `<p>맥과 휴대폰은 저장이 따로예요. 한쪽에서 "복사"한 글을 다른 쪽에 붙여 넣고 "가져오기"를 누르면 옮겨져요.</p><div class="row"><button onclick="exp()">진행 상황 복사</button></div><textarea id="io" placeholder="여기에 붙여 넣기" style="min-height:120px"></textarea><div class="row"><button onclick="imp()">가져오기</button></div><p class="mut" id="iomsg"></p><h1 style="margin-top:24px">AI에게 채점 맡기기</h1><p class="mut">△·✗ 표시했거나 답을 써 둔 문제를 문제 제목·내 답과 함께 복사해요. 채팅에 붙여 넣으면 MySQL로 돌려서 채점하고 틀린것.md에 옮겨 적어요.</p><div class="row"><button onclick="askAI()">채점 요청 복사</button></div><textarea id="ai" style="min-height:120px" readonly></textarea><p class="mut" id="aimsg"></p>`; }
+function askAI(){ const MK={o:'○',m:'△',x:'✗'}; const L=BANK.filter(b=>{const s=S.p[b.id]||{}; return ['m','x'].includes(s.mark)||((s.ans||'').trim()&&!s.sent);}); if(!L.length){ $('#aimsg').textContent='보낼 문제가 없어요.'; return; } const t='[기말 연습 앱 채점 요청] '+L.length+'문제\n\n'+L.map(b=>{const s=S.p[b.id]||{}; return '■ '+b.id+' · '+b.title+' ('+b.unit+', '+b.src+')\n표시: '+(MK[s.mark]||'안 함')+'\n내 답:\n'+((s.ans||'').trim()||'(비어 있음)');}).join('\n\n'); $('#ai').value=t; try{ navigator.clipboard.writeText(t); $('#aimsg').textContent='복사했어요. 채팅에 붙여 넣으세요.'; }catch(e){ $('#aimsg').textContent='위 글을 길게 눌러 복사하세요.'; } }
 function exp(){ const t=btoa(unescape(encodeURIComponent(JSON.stringify(S.p)))); $('#io').value=t; try{ navigator.clipboard.writeText(t); $('#iomsg').textContent='복사했어요.'; }catch(e){ $('#iomsg').textContent='위 글을 길게 눌러 복사하세요.'; } }
 function imp(){ try{ const p=JSON.parse(decodeURIComponent(escape(atob($('#io').value.trim())))); for(const k in p){ const a=S.p[k]||{}, b=p[k]; S.p[k]=(b.t||0)>=(a.t||0)?{...a,...b}:{...b,...a}; } save(); $('#iomsg').textContent='가져왔어요.'; render(); }catch(e){ $('#iomsg').textContent='글이 잘못됐어요.'; } }
 function render(){ const v=S.view; let body; if(v.open){ const b=cur(); const ctx=v.tab==='mock'?'<span class="timer" id="tm"></span>':''; body=problemView(b,ctx); } else body={list:listView,today:todayView,mock:mockView,data:dataView}[v.tab](); $('#app').innerHTML=header()+body; bindAns(); tick(); }
