@@ -1377,6 +1377,8 @@ const KEY='dbfinal-v1';
 let S={}; try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){S={}}
 S.p=S.p||{}; S.view=S.view||{tab:'list',unit:'전체',src:'전체',only:'전체'};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+// 12/4 채팅에서 푼 문제 표시 (기기마다 한 번만 자동으로 넣음, 직접 누른 표시가 있으면 그게 우선)
+(function(){ if(S.seed1) return; const T=1796400000000; const M={'tc-1':'o','t24-10':'o','tu-1':'o','p24-12':'o','d-1':'o','eC-1':'o','nb-1':'o','tc-2':'x','eC-4':'x','f-7':'x','tc-3':'m','tc-4':'m','tc-5':'m','t24-9':'m','t24-11':'m','tu-2':'m','ts-1':'m','pk-1':'m','pk-2':'m','e24-13':'m','eB-1':'m','eB-2':'m','eB-3':'m','eC-2':'m'}; for(const k in M){ const c=S.p[k]||{}; if(!c.mark) S.p[k]={...c,mark:M[k],t:c.t||T}; } S.seed1=1; save(); })();
 // 링크로 가져오기: 주소 끝 #imp=... (AI가 보내 준 링크를 누르면 표시가 합쳐짐)
 (function(){ try{ const h=location.hash; if(h.startsWith('#imp=')){ const p=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(h.slice(5)))))); let n=0; for(const k in p){ const a=S.p[k]||{}, b=p[k]; S.p[k]=(b.t||0)>=(a.t||0)?{...a,...b}:{...b,...a}; n++; } save(); history.replaceState(null,'',location.pathname); setTimeout(()=>alert(n+'문제 표시를 가져왔어요.'),300); } }catch(e){ alert('링크 글이 잘못됐어요.'); } })();
 const st=id=>S.p[id]||(S.p[id]={});
